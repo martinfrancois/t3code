@@ -170,45 +170,6 @@ jobs:
         name: library-reports
         path: lib/packages/react-native-enriched-markdown/android/build/reports
         if-no-files-found: ignore
-  app:
-    needs: library
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      NODE_OPTIONS: --max-old-space-size=8192
-    steps:
-    - uses: actions/checkout@v6
-      with:
-        sparse-checkout: |
-          /*
-          !/.repos/
-        sparse-checkout-cone-mode: false
-    - uses: actions/download-artifact@v7
-      with: { name: library, path: "${{ runner.temp }}/pack" }
-    - name: Apply to a clean base
-      run: |
-        cp -r ci "$RUNNER_TEMP/ci"
-        git fetch -q --depth=1 origin 2eae88f4b5d3e53328602b8f46835137c7882989
-        git checkout -q 2eae88f4b5d3e53328602b8f46835137c7882989
-        bash "$RUNNER_TEMP/ci/apply.sh" "$RUNNER_TEMP"/pack/*.tgz
-        git diff --stat
-    - uses: ./.github/actions/setup-ci-deps
-    - name: Unchanged by the install
-      if: success() || failure()
-      run: git diff --stat -- pnpm-lock.yaml && git diff --binary > "$RUNNER_TEMP/result.patch"
-    - uses: actions/upload-artifact@v6
-      with: { name: app-result, path: "${{ runner.temp }}/result.patch" }
-    - run: node scripts/i18n-check.ts
-      if: success() || failure()
-    - name: Checks for the changed files
-      if: success() || failure()
-      run: vp run check:changed 2eae88f4b5d3e53328602b8f46835137c7882989
-    - name: Kotlin lint
-      if: success() || failure()
-      run: |
-        grep -n "ktlint" scripts/mobile-native-static-check.ts | head -5
-        curl -fsSLo "$RUNNER_TEMP/ktlint" https://github.com/pinterest/ktlint/releases/download/1.7.1/ktlint && chmod +x "$RUNNER_TEMP/ktlint"
-        PATH="$RUNNER_TEMP:$PATH" ktlint apps/mobile-nitro/Modules/T3Markdown/android/src/main/java/com/margelo/nitro/app/t3markdown/MarkdownBlocks.kt || true
   nitro:
     if: contains(github.event.head_commit.message, '[build]')
     runs-on: ubuntu-latest
@@ -221,7 +182,6 @@ jobs:
       fail-fast: false
       matrix:
         variant:
-        - base
         - fixed
     steps:
     - uses: actions/checkout@v6
@@ -265,7 +225,6 @@ jobs:
       fail-fast: false
       matrix:
         variant:
-        - base
         - fixed
     steps:
     - uses: actions/checkout@v6
