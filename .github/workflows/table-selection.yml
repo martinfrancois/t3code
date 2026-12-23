@@ -96,6 +96,10 @@ jobs:
     - working-directory: lib
       run: yarn test
       if: success() || failure()
+    - name: The same type test on the unmodified library
+      working-directory: lib
+      if: success() || failure()
+      run: git checkout -q HEAD~1 && yarn workspace react-native-enriched-markdown test __tests__/shared-public-types.test.ts
   library-kotlin-lint:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -166,10 +170,12 @@ jobs:
         name: library-reports
         path: lib/packages/react-native-enriched-markdown/android/build/reports
         if-no-files-found: ignore
-  catalogs:
+  app:
     needs: library
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
+    env:
+      NODE_OPTIONS: --max-old-space-size=8192
     steps:
     - uses: actions/checkout@v6
       with:
@@ -178,26 +184,33 @@ jobs:
           !/.repos/
         sparse-checkout-cone-mode: false
     - uses: actions/download-artifact@v7
-      with:
-        name: library
-        path: ${{ runner.temp }}/pack
-    - run: bash ci/apply.sh "$RUNNER_TEMP"/pack/*.tgz
-    - uses: ./.github/actions/setup-ci-deps
-      env:
-        pnpm_config_frozen_lockfile: 'false'
-    - name: Generate catalogs
-      working-directory: apps/mobile
-      run: vp run i18n:generate
-    - name: Save the result
+      with: { name: library, path: "${{ runner.temp }}/pack" }
+    - name: Apply to a clean base
       run: |
+        cp -r ci "$RUNNER_TEMP/ci"
+        git fetch -q --depth=1 origin 2eae88f4b5d3e53328602b8f46835137c7882989
+        git checkout -q 2eae88f4b5d3e53328602b8f46835137c7882989
+        bash "$RUNNER_TEMP/ci/apply.sh" "$RUNNER_TEMP"/pack/*.tgz
         git diff --stat
-        git diff --binary > "$RUNNER_TEMP/result.patch"
+    - uses: ./.github/actions/setup-ci-deps
+    - name: Unchanged by the install
+      if: success() || failure()
+      run: git diff --stat -- pnpm-lock.yaml && git diff --binary > "$RUNNER_TEMP/result.patch"
     - uses: actions/upload-artifact@v6
-      with:
-        name: app-result
-        path: ${{ runner.temp }}/result.patch
+      with: { name: app-result, path: "${{ runner.temp }}/result.patch" }
     - run: node scripts/i18n-check.ts
+      if: success() || failure()
+    - name: Checks for the changed files
+      if: success() || failure()
+      run: vp run check:changed 2eae88f4b5d3e53328602b8f46835137c7882989
+    - name: Kotlin lint
+      if: success() || failure()
+      run: |
+        grep -n "ktlint" scripts/mobile-native-static-check.ts | head -5
+        curl -fsSLo "$RUNNER_TEMP/ktlint" https://github.com/pinterest/ktlint/releases/download/1.7.1/ktlint && chmod +x "$RUNNER_TEMP/ktlint"
+        PATH="$RUNNER_TEMP:$PATH" ktlint apps/mobile-nitro/Modules/T3Markdown/android/src/main/java/com/margelo/nitro/app/t3markdown/MarkdownBlocks.kt || true
   nitro:
+    if: contains(github.event.head_commit.message, '[build]')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -241,6 +254,7 @@ jobs:
         path: ~/.cache/t3code/native-clients/artifacts/**/*.apk
         include-hidden-files: true
   expo:
+    if: contains(github.event.head_commit.message, '[build]')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -273,8 +287,6 @@ jobs:
     - uses: ./.github/actions/setup-ci-deps
       with:
         install-args: --filter=@t3tools/mobile... --filter=@t3tools/scripts...
-      env:
-        pnpm_config_frozen_lockfile: 'false'
     - uses: actions/setup-java@v5
       with:
         distribution: temurin

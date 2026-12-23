@@ -441,6 +441,149 @@ index 2aee07dc0c..060c805fc7 100644
      invalidate()
    }
  
+diff --git a/apps/mobile/src/i18n/translations/de.json b/apps/mobile/src/i18n/translations/de.json
+index e8a9994ade..37520fd3a0 100644
+--- a/apps/mobile/src/i18n/translations/de.json
++++ b/apps/mobile/src/i18n/translations/de.json
+@@ -5792,6 +5792,8 @@
+   "5a190a1ff9c1bfeb": "Überschriften",
+   "77e5d94940eab20c": "Links",
+   "f060dfc4581205ca": "Bilder",
++  "b62419981ad56c12": "Tabelle kopieren",
++  "a33df030bf37fbaa": "Tabelle als Markdown kopieren",
+   "1650e6f8bef29cb7": [["count"], " Bild-URLs kopieren"],
+   "0ace4a65809cf492": "Modellreferenz kopieren",
+   "9b718218125680d9": "Modellreferenz teilen",
+diff --git a/apps/mobile/src/i18n/translations/en.json b/apps/mobile/src/i18n/translations/en.json
+index 71c834408b..5a08c7aa7f 100644
+--- a/apps/mobile/src/i18n/translations/en.json
++++ b/apps/mobile/src/i18n/translations/en.json
+@@ -5168,6 +5168,8 @@
+   "5a190a1ff9c1bfeb": "Headings",
+   "77e5d94940eab20c": "Links",
+   "f060dfc4581205ca": "Images",
++  "b62419981ad56c12": "Copy table",
++  "a33df030bf37fbaa": "Copy table as Markdown",
+   "1650e6f8bef29cb7": ["Copy ", ["count"], " Image URLs"],
+   "0ace4a65809cf492": "Copy model reference",
+   "9b718218125680d9": "Share model reference",
+diff --git a/apps/mobile/src/i18n/translations/es.json b/apps/mobile/src/i18n/translations/es.json
+index 11256b232c..6a1a6af163 100644
+--- a/apps/mobile/src/i18n/translations/es.json
++++ b/apps/mobile/src/i18n/translations/es.json
+@@ -5650,6 +5650,8 @@
+   "5a190a1ff9c1bfeb": "Encabezados",
+   "77e5d94940eab20c": "Enlaces",
+   "f060dfc4581205ca": "Imágenes",
++  "b62419981ad56c12": "Copiar tabla",
++  "a33df030bf37fbaa": "Copiar tabla como Markdown",
+   "1650e6f8bef29cb7": ["Copiar ", ["count"], " URL de imágenes"],
+   "0ace4a65809cf492": "Copiar referencia del modelo",
+   "9b718218125680d9": "Compartir referencia del modelo",
+diff --git a/apps/mobile/src/i18n/translations/fr.json b/apps/mobile/src/i18n/translations/fr.json
+index 08c5114fc6..d2c0d20cbf 100644
+--- a/apps/mobile/src/i18n/translations/fr.json
++++ b/apps/mobile/src/i18n/translations/fr.json
+@@ -5676,6 +5676,8 @@
+   "5a190a1ff9c1bfeb": "Titres",
+   "77e5d94940eab20c": "Liens",
+   "f060dfc4581205ca": "Images",
++  "b62419981ad56c12": "Copier le tableau",
++  "a33df030bf37fbaa": "Copier le tableau en Markdown",
+   "1650e6f8bef29cb7": ["Copier ", ["count"], " URL d’images"],
+   "0ace4a65809cf492": "Copier la référence du modèle",
+   "9b718218125680d9": "Partager la référence du modèle",
+diff --git a/apps/mobile/src/i18n/translations/ja.json b/apps/mobile/src/i18n/translations/ja.json
+index 38090cab5a..1f06ddbb81 100644
+--- a/apps/mobile/src/i18n/translations/ja.json
++++ b/apps/mobile/src/i18n/translations/ja.json
+@@ -5704,6 +5704,8 @@
+   "5a190a1ff9c1bfeb": "見出し",
+   "77e5d94940eab20c": "リンク",
+   "f060dfc4581205ca": "画像",
++  "b62419981ad56c12": "表をコピー",
++  "a33df030bf37fbaa": "表を Markdown としてコピー",
+   "1650e6f8bef29cb7": [["count"], "件の画像URLをコピー"],
+   "0ace4a65809cf492": "モデルの参照をコピー",
+   "9b718218125680d9": "モデルの参照を共有",
+diff --git a/apps/mobile/src/i18n/translations/ko.json b/apps/mobile/src/i18n/translations/ko.json
+index 5af4e5eb83..3c6dfcf590 100644
+--- a/apps/mobile/src/i18n/translations/ko.json
++++ b/apps/mobile/src/i18n/translations/ko.json
+@@ -4994,6 +4994,8 @@
+   "5a190a1ff9c1bfeb": "제목",
+   "77e5d94940eab20c": "링크",
+   "f060dfc4581205ca": "이미지",
++  "b62419981ad56c12": "표 복사",
++  "a33df030bf37fbaa": "표를 Markdown으로 복사",
+   "1650e6f8bef29cb7": ["이미지 URL ", ["count"], "개 복사"],
+   "0ace4a65809cf492": "모델 참조 복사",
+   "9b718218125680d9": "모델 참조 공유",
+diff --git a/apps/mobile/src/i18n/translations/pl.json b/apps/mobile/src/i18n/translations/pl.json
+index 91eadc1756..566afb20b4 100644
+--- a/apps/mobile/src/i18n/translations/pl.json
++++ b/apps/mobile/src/i18n/translations/pl.json
+@@ -6067,6 +6067,8 @@
+   "5a190a1ff9c1bfeb": "Nagłówki",
+   "77e5d94940eab20c": "Linki",
+   "f060dfc4581205ca": "Obrazy",
++  "b62419981ad56c12": "Skopiuj tabelę",
++  "a33df030bf37fbaa": "Skopiuj tabelę jako Markdown",
+   "1650e6f8bef29cb7": ["Skopiuj adresy URL ", ["count"], " obrazów"],
+   "0ace4a65809cf492": "Skopiuj odwołanie do modelu",
+   "9b718218125680d9": "Udostępnij odwołanie do modelu",
+diff --git a/apps/mobile/src/i18n/translations/pt-BR.json b/apps/mobile/src/i18n/translations/pt-BR.json
+index 26d547f3ca..a1f6a1f1d1 100644
+--- a/apps/mobile/src/i18n/translations/pt-BR.json
++++ b/apps/mobile/src/i18n/translations/pt-BR.json
+@@ -5614,6 +5614,8 @@
+   "5a190a1ff9c1bfeb": "Títulos",
+   "77e5d94940eab20c": "Links",
+   "f060dfc4581205ca": "Imagens",
++  "b62419981ad56c12": "Copiar tabela",
++  "a33df030bf37fbaa": "Copiar tabela como Markdown",
+   "1650e6f8bef29cb7": ["Copiar ", ["count"], " URLs de imagens"],
+   "0ace4a65809cf492": "Copiar referência do modelo",
+   "9b718218125680d9": "Compartilhar referência do modelo",
+diff --git a/apps/mobile/src/i18n/translations/ru.json b/apps/mobile/src/i18n/translations/ru.json
+index 0eee996b10..c538cf380f 100644
+--- a/apps/mobile/src/i18n/translations/ru.json
++++ b/apps/mobile/src/i18n/translations/ru.json
+@@ -5907,6 +5907,8 @@
+   "5a190a1ff9c1bfeb": "Заголовки",
+   "77e5d94940eab20c": "Ссылки",
+   "f060dfc4581205ca": "Изображения",
++  "b62419981ad56c12": "Копировать таблицу",
++  "a33df030bf37fbaa": "Копировать таблицу как Markdown",
+   "1650e6f8bef29cb7": ["Копировать URL изображений: ", ["count"]],
+   "0ace4a65809cf492": "Копировать ссылку на модель",
+   "9b718218125680d9": "Поделиться ссылкой на модель",
+diff --git a/apps/mobile/src/i18n/translations/sv.json b/apps/mobile/src/i18n/translations/sv.json
+index 052088679c..9e77b12b28 100644
+--- a/apps/mobile/src/i18n/translations/sv.json
++++ b/apps/mobile/src/i18n/translations/sv.json
+@@ -5420,6 +5420,8 @@
+   "5a190a1ff9c1bfeb": "Rubriker",
+   "77e5d94940eab20c": "Länkar",
+   "f060dfc4581205ca": "Bilder",
++  "b62419981ad56c12": "Kopiera tabell",
++  "a33df030bf37fbaa": "Kopiera tabell som Markdown",
+   "1650e6f8bef29cb7": ["Kopiera ", ["count"], " bild-URL:er"],
+   "0ace4a65809cf492": "Kopiera modellreferens",
+   "9b718218125680d9": "Dela modellreferens",
+diff --git a/apps/mobile/src/i18n/translations/zh.json b/apps/mobile/src/i18n/translations/zh.json
+index 35ba30dbf2..feb2f23e46 100644
+--- a/apps/mobile/src/i18n/translations/zh.json
++++ b/apps/mobile/src/i18n/translations/zh.json
+@@ -4783,6 +4783,8 @@
+   "5a190a1ff9c1bfeb": "标题",
+   "77e5d94940eab20c": "链接",
+   "f060dfc4581205ca": "图片",
++  "b62419981ad56c12": "复制表格",
++  "a33df030bf37fbaa": "将表格复制为 Markdown",
+   "1650e6f8bef29cb7": ["复制 ", ["count"], " 个图片 URL"],
+   "0ace4a65809cf492": "复制模型引用",
+   "9b718218125680d9": "分享模型引用",
 diff --git a/apps/mobile/src/native/EnrichedMarkdownText.tsx b/apps/mobile/src/native/EnrichedMarkdownText.tsx
 index ddcb03fc65..8bc7677768 100644
 --- a/apps/mobile/src/native/EnrichedMarkdownText.tsx
