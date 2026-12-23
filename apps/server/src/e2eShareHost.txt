@@ -1,0 +1,55 @@
+import UIKit
+import UniformTypeIdentifiers
+
+let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+struct Gone: Error {}
+
+func pdf(_ name: String) -> URL {
+  let url = docs.appendingPathComponent(name)
+  let data = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 300, height: 300)).pdfData { c in
+    c.beginPage(); (name as NSString).draw(at: CGPoint(x: 20, y: 20), withAttributes: [.font: UIFont.systemFont(ofSize: 30)])
+  }
+  try? data.write(to: url); return url
+}
+func ok(_ url: URL) -> NSItemProvider { NSItemProvider(contentsOf: url)! }
+func raw(_ url: NSURL, _ name: String) -> NSItemProvider {
+  let p = NSItemProvider(); p.suggestedName = name
+  p.registerItem(forTypeIdentifier: UTType.fileURL.identifier) { done, _, _ in done?(url, nil) }
+  return p
+}
+func fails(_ type: String, _ name: String) -> NSItemProvider {
+  let p = NSItemProvider(); p.suggestedName = name
+  p.registerDataRepresentation(forTypeIdentifier: type, visibility: .all) { done in done(nil, Gone()); return nil }
+  return p
+}
+func gone(_ name: String) -> NSItemProvider { raw(NSURL(fileURLWithPath: docs.path + "/deleted/" + name, isDirectory: false), name) }
+
+let cases: [(String, () -> [NSItemProvider])] = [
+  ("A name clash", { [ok(pdf("notes.pdf")), gone("0-notes.pdf")] }),
+  ("B unreadable first", { [gone("gone.pdf"), ok(pdf("last.pdf"))] }),
+  ("C folder no slash", { [raw(NSURL(fileURLWithPath: docs.path + "/ninety", isDirectory: false), "ninety")] }),
+  ("D extra provider", { [ok(pdf("report.pdf")), fails("com.example.card", "card")] }),
+  ("E url fails", { [fails(UTType.fileURL.identifier, "broken.pdf")] }),
+]
+
+final class VC: UIViewController {
+  override func viewDidLoad() {
+    view.backgroundColor = .systemBackground
+    let dir = docs.appendingPathComponent("ninety")
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    for i in 1...99 { try? Data("file \(i)\n".utf8).write(to: dir.appendingPathComponent(String(format: "n%02d.txt", i))) }
+    let stack = UIStackView(arrangedSubviews: cases.map { c in
+      UIButton(configuration: { var b = UIButton.Configuration.filled(); b.title = c.0; return b }(), primaryAction: UIAction { [weak self] _ in
+        self?.present(UIActivityViewController(activityItemsConfiguration: UIActivityItemsConfiguration(itemProviders: c.1())), animated: true)
+      })
+    })
+    stack.axis = .vertical; stack.spacing = 24; stack.frame = CGRect(x: 40, y: 100, width: 300, height: 380); stack.distribution = .fillEqually
+    view.addSubview(stack)
+  }
+}
+@main final class App: UIResponder, UIApplicationDelegate {
+  var window: UIWindow?
+  func application(_ a: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    window = UIWindow(frame: UIScreen.main.bounds); window!.rootViewController = VC(); window!.makeKeyAndVisible(); return true
+  }
+}
