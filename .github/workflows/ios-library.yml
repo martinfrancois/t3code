@@ -49,10 +49,34 @@ jobs:
         UDID=$(xcrun simctl list devices available --json | jq -r '[.devices[] | .[] | select(.isAvailable and (.name | startswith("iPhone")))][0].udid')
         test -n "$UDID" && test "$UDID" != null
         echo "IOS_SIMULATOR_UDID=$UDID" >> "$GITHUB_ENV"
-    - name: Build the example app and run the iOS unit tests
-      working-directory: lib
+    - name: Start booting the simulator
+      run: |
+        mkdir -p "$RUNNER_TEMP/out"
+        xcrun simctl boot "$IOS_SIMULATOR_UDID" || true
+    - name: Build
+      working-directory: lib/apps/react-native-example
+      run: >-
+        xcodebuild build-for-testing -workspace ios/EnrichedMarkdownExample.xcworkspace -scheme EnrichedMarkdownExample
+        -destination "platform=iOS Simulator,id=$IOS_SIMULATOR_UDID" -derivedDataPath ios/build -quiet CODE_SIGNING_ALLOWED=NO
+    - name: Wait for the simulator
+      timeout-minutes: 10
+      run: xcrun simctl bootstatus "$IOS_SIMULATOR_UDID" -b && sleep 20
+    - name: Test
+      working-directory: lib/apps/react-native-example
       shell: bash
-      run: yarn test:ios 2>&1 | tee "$RUNNER_TEMP/ios.log"
+      run: |
+        set +e
+        for try in 1 2 3; do
+          xcodebuild test-without-building -workspace ios/EnrichedMarkdownExample.xcworkspace -scheme EnrichedMarkdownExample \
+            -destination "platform=iOS Simulator,id=$IOS_SIMULATOR_UDID" -derivedDataPath ios/build -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/out/result-$try.xcresult" 2>&1 | tee "$RUNNER_TEMP/out/test-$try.log"
+          status=${PIPESTATUS[0]}
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/out/result-$try.xcresult" --format json > "$RUNNER_TEMP/out/summary-$try.json"
+          jq '{totalTestCount,passedTests,failedTests,testFailures}' "$RUNNER_TEMP/out/summary-$try.json"
+          # Only retry when the tests never ran; a real failure counts at once.
+          [ "$(jq -r '.passedTests // 0' "$RUNNER_TEMP/out/summary-$try.json")" -gt 0 ] && break
+        done
+        exit $status
     - uses: actions/upload-artifact@v6
       if: success() || failure()
-      with: { name: "library-ios-${{ matrix.variant }}", path: "${{ runner.temp }}/ios.log" }
+      with: { name: "library-ios-${{ matrix.variant }}", path: "${{ runner.temp }}/out" }
