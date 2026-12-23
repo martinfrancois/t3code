@@ -21,8 +21,8 @@ jobs:
     - name: Apply to a clean base
       run: |
         cp -r ci "$RUNNER_TEMP/ci"
-        git fetch -q --depth=1 origin 322e1412bb33658e8b90d8b7639edb3e866bcddf
-        git checkout -q 322e1412bb33658e8b90d8b7639edb3e866bcddf
+        git fetch -q --depth=1 origin 694b469943c584c20d4600180837c426cd016e8a
+        git checkout -q 694b469943c584c20d4600180837c426cd016e8a
         git apply --index "$RUNNER_TEMP/ci/final.patch"
         git diff --stat
     - uses: ./.github/actions/setup-ci-deps
@@ -31,8 +31,14 @@ jobs:
       run: git diff --stat -- pnpm-lock.yaml && git diff --binary > "$RUNNER_TEMP/result.patch"
     - uses: actions/upload-artifact@v6
       with: { name: final-result, path: "${{ runner.temp }}/result.patch" }
+    - name: Read from here on a word in a cell
+      if: success() || failure()
+      run: |
+        cp "$RUNNER_TEMP/ci/readFromCell.test.ts" apps/mobile/src/features/read-aloud/
+        vp test run apps/mobile/src/features/read-aloud/readFromCell.test.ts apps/mobile/src/features/read-aloud/readAloudTap.test.ts
+        rm apps/mobile/src/features/read-aloud/readFromCell.test.ts
     - run: node scripts/i18n-check.ts
       if: success() || failure()
     - name: Checks for the changed files
       if: success() || failure()
-      run: vp run check:changed 322e1412bb33658e8b90d8b7639edb3e866bcddf
+      run: vp run check:changed 694b469943c584c20d4600180837c426cd016e8a
