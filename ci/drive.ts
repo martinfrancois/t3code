@@ -194,9 +194,9 @@ try {
     return at;
   };
   await scenario("cell", /^Selects words inside one cell$/, /Selects words inside one cell/, 0.3, "Copy");
-  await scenario("link", /^See docs first$/, /See docs first/, 0.55, "Copy");
-  await scenario("table", /^Mobile$/, /Selects words inside one cell/, 0.06, "Copy table");
-  await scenario("table-markdown", /^Mobile$/, /Selects words inside one cell/, 0.06, "Copy table as Markdown");
+  await scenario("link", /^See docs first$/, /See docs first/, nitro ? 0.86 : 0.55, nitro ? null : "Copy");
+  if (!nitro) await scenario("table", /^Mobile$/, /Selects words inside one cell/, 0.06, "Copy table");
+  if (!nitro && variant === "fixed") await scenario("table-markdown", /^Mobile$/, /Selects words inside one cell/, 0.06, "Copy table as Markdown");
   if (variant === "fixed") {
     // Drag the end handle, which hangs below the end of the selected word, across the cell.
     const cell = (await find(/^Selects words inside one cell$/, 3)) ?? null;
@@ -223,7 +223,18 @@ try {
     await sleep(1500);
     shot("cite-closed");
   }
-  await scenario("paragraph-link", /^See docs first$/, /never matches this/, 0.5, null, 0, true);
+  if (!nitro) {
+    // The next paragraph is "See docs first" too: long-press its link.
+    const above = (await find(/normal paragraph follows/, 5))!;
+    press(above.box[0] + 150, center(above)[1] + 82);
+    await sleep(1500);
+    shot("paragraph-link");
+    const copy = await find("Copy", 3, "paragraph-link");
+    if (copy) tap(...center(copy));
+    await sleep(1200);
+    shot("paragraph-link-copied");
+    await sleep(5000);
+  }
   const at = await scenario("scroll", /^Mobile$/, /Selects words inside one cell/, 0.06, null);
   adb("shell", `input swipe 900 ${at[1] + 90} 250 ${at[1] + 90} 500`);
   await sleep(1500);
