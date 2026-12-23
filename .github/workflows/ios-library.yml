@@ -1,0 +1,58 @@
+name: iOS library tests
+on:
+  push:
+    branches: [ci/table-selection]
+    paths: [.github/workflows/ios-library.yml]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [fixed, base]
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        path: app
+        sparse-checkout: ci
+    - uses: actions/checkout@v6
+      with:
+        repository: pingdotgg/enriched-markdown
+        ref: t3/mobile-tarball-compact
+        fetch-depth: 0
+        path: lib
+    - name: Check out the library
+      working-directory: lib
+      run: |
+        git fetch ../app/ci/library.bundle fix/android-table-cell-selection:change
+        git checkout ${{ matrix.variant == 'fixed' && 'change' || 'change~1' }}
+        git log --oneline -2
+    - uses: actions/setup-node@v6
+      with:
+        node-version-file: lib/.nvmrc
+    - name: Install and build
+      working-directory: lib
+      run: |
+        sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+        corepack enable && yarn install --immutable
+        yarn prepare
+    - name: Install pods
+      working-directory: lib/apps/react-native-example/ios
+      run: rm -rf Pods Podfile.lock && pod install
+      env:
+        NO_FLIPPER: 1
+    - name: Select iOS simulator
+      run: |
+        UDID=$(xcrun simctl list devices available --json | jq -r '[.devices[] | .[] | select(.isAvailable and (.name | startswith("iPhone")))][0].udid')
+        test -n "$UDID" && test "$UDID" != null
+        echo "IOS_SIMULATOR_UDID=$UDID" >> "$GITHUB_ENV"
+    - name: Build the example app and run the iOS unit tests
+      working-directory: lib
+      shell: bash
+      run: yarn test:ios 2>&1 | tee "$RUNNER_TEMP/ios.log"
+    - uses: actions/upload-artifact@v6
+      if: success() || failure()
+      with: { name: "library-ios-${{ matrix.variant }}", path: "${{ runner.temp }}/ios.log" }
