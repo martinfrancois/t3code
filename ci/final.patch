@@ -66916,10 +66916,10 @@ index bc64f18330..a4b4528fbc 100644
      "react-native-image-viewing": "^0.2.2",
      "react-native-keyboard-controller": "1.23.0",
 diff --git a/apps/mobile/src/i18n/translations/de.json b/apps/mobile/src/i18n/translations/de.json
-index c819f10a4f..7b6dee0ee0 100644
+index f190217744..e958b1edc3 100644
 --- a/apps/mobile/src/i18n/translations/de.json
 +++ b/apps/mobile/src/i18n/translations/de.json
-@@ -5798,6 +5798,8 @@
+@@ -5794,6 +5794,8 @@
    "5a190a1ff9c1bfeb": "Überschriften",
    "77e5d94940eab20c": "Links",
    "f060dfc4581205ca": "Bilder",
@@ -66929,10 +66929,10 @@ index c819f10a4f..7b6dee0ee0 100644
    "0ace4a65809cf492": "Modellreferenz kopieren",
    "9b718218125680d9": "Modellreferenz teilen",
 diff --git a/apps/mobile/src/i18n/translations/en.json b/apps/mobile/src/i18n/translations/en.json
-index 4b5fe171ac..01b3e8ed7e 100644
+index 90895330f2..b6834b50ed 100644
 --- a/apps/mobile/src/i18n/translations/en.json
 +++ b/apps/mobile/src/i18n/translations/en.json
-@@ -5174,6 +5174,8 @@
+@@ -5170,6 +5170,8 @@
    "5a190a1ff9c1bfeb": "Headings",
    "77e5d94940eab20c": "Links",
    "f060dfc4581205ca": "Images",
@@ -66942,10 +66942,10 @@ index 4b5fe171ac..01b3e8ed7e 100644
    "0ace4a65809cf492": "Copy model reference",
    "9b718218125680d9": "Share model reference",
 diff --git a/apps/mobile/src/i18n/translations/es.json b/apps/mobile/src/i18n/translations/es.json
-index fad714c19c..808574389f 100644
+index 1bfccfa86c..533335bc7a 100644
 --- a/apps/mobile/src/i18n/translations/es.json
 +++ b/apps/mobile/src/i18n/translations/es.json
-@@ -5656,6 +5656,8 @@
+@@ -5652,6 +5652,8 @@
    "5a190a1ff9c1bfeb": "Encabezados",
    "77e5d94940eab20c": "Enlaces",
    "f060dfc4581205ca": "Imágenes",
@@ -66955,10 +66955,10 @@ index fad714c19c..808574389f 100644
    "0ace4a65809cf492": "Copiar referencia del modelo",
    "9b718218125680d9": "Compartir referencia del modelo",
 diff --git a/apps/mobile/src/i18n/translations/fr.json b/apps/mobile/src/i18n/translations/fr.json
-index 8089162329..e6a258161a 100644
+index d42de42792..c48406289b 100644
 --- a/apps/mobile/src/i18n/translations/fr.json
 +++ b/apps/mobile/src/i18n/translations/fr.json
-@@ -5682,6 +5682,8 @@
+@@ -5678,6 +5678,8 @@
    "5a190a1ff9c1bfeb": "Titres",
    "77e5d94940eab20c": "Liens",
    "f060dfc4581205ca": "Images",
@@ -66968,10 +66968,10 @@ index 8089162329..e6a258161a 100644
    "0ace4a65809cf492": "Copier la référence du modèle",
    "9b718218125680d9": "Partager la référence du modèle",
 diff --git a/apps/mobile/src/i18n/translations/ja.json b/apps/mobile/src/i18n/translations/ja.json
-index a25b10090b..8c84bd717c 100644
+index 3ab230e2ca..71da8d027b 100644
 --- a/apps/mobile/src/i18n/translations/ja.json
 +++ b/apps/mobile/src/i18n/translations/ja.json
-@@ -5710,6 +5710,8 @@
+@@ -5706,6 +5706,8 @@
    "5a190a1ff9c1bfeb": "見出し",
    "77e5d94940eab20c": "リンク",
    "f060dfc4581205ca": "画像",
@@ -66981,10 +66981,10 @@ index a25b10090b..8c84bd717c 100644
    "0ace4a65809cf492": "モデルの参照をコピー",
    "9b718218125680d9": "モデルの参照を共有",
 diff --git a/apps/mobile/src/i18n/translations/ko.json b/apps/mobile/src/i18n/translations/ko.json
-index 483a79f781..f795bfa88f 100644
+index b84de46b94..c9c949137b 100644
 --- a/apps/mobile/src/i18n/translations/ko.json
 +++ b/apps/mobile/src/i18n/translations/ko.json
-@@ -5000,6 +5000,8 @@
+@@ -4996,6 +4996,8 @@
    "5a190a1ff9c1bfeb": "제목",
    "77e5d94940eab20c": "링크",
    "f060dfc4581205ca": "이미지",
@@ -66994,10 +66994,10 @@ index 483a79f781..f795bfa88f 100644
    "0ace4a65809cf492": "모델 참조 복사",
    "9b718218125680d9": "모델 참조 공유",
 diff --git a/apps/mobile/src/i18n/translations/pl.json b/apps/mobile/src/i18n/translations/pl.json
-index aaeff1efd3..967a0c55f9 100644
+index 88d14ed329..08096b1cc0 100644
 --- a/apps/mobile/src/i18n/translations/pl.json
 +++ b/apps/mobile/src/i18n/translations/pl.json
-@@ -6073,6 +6073,8 @@
+@@ -6059,6 +6059,8 @@
    "5a190a1ff9c1bfeb": "Nagłówki",
    "77e5d94940eab20c": "Linki",
    "f060dfc4581205ca": "Obrazy",
@@ -67007,10 +67007,10 @@ index aaeff1efd3..967a0c55f9 100644
    "0ace4a65809cf492": "Skopiuj odwołanie do modelu",
    "9b718218125680d9": "Udostępnij odwołanie do modelu",
 diff --git a/apps/mobile/src/i18n/translations/pt-BR.json b/apps/mobile/src/i18n/translations/pt-BR.json
-index 9bc6d57bd8..ad3cc30b12 100644
+index 810f392e00..8016436386 100644
 --- a/apps/mobile/src/i18n/translations/pt-BR.json
 +++ b/apps/mobile/src/i18n/translations/pt-BR.json
-@@ -5620,6 +5620,8 @@
+@@ -5616,6 +5616,8 @@
    "5a190a1ff9c1bfeb": "Títulos",
    "77e5d94940eab20c": "Links",
    "f060dfc4581205ca": "Imagens",
@@ -67020,10 +67020,10 @@ index 9bc6d57bd8..ad3cc30b12 100644
    "0ace4a65809cf492": "Copiar referência do modelo",
    "9b718218125680d9": "Compartilhar referência do modelo",
 diff --git a/apps/mobile/src/i18n/translations/ru.json b/apps/mobile/src/i18n/translations/ru.json
-index 469dc23cec..0b6ccd202b 100644
+index eb4919a7a3..eaad873aa9 100644
 --- a/apps/mobile/src/i18n/translations/ru.json
 +++ b/apps/mobile/src/i18n/translations/ru.json
-@@ -5913,6 +5913,8 @@
+@@ -5899,6 +5899,8 @@
    "5a190a1ff9c1bfeb": "Заголовки",
    "77e5d94940eab20c": "Ссылки",
    "f060dfc4581205ca": "Изображения",
@@ -67033,10 +67033,10 @@ index 469dc23cec..0b6ccd202b 100644
    "0ace4a65809cf492": "Копировать ссылку на модель",
    "9b718218125680d9": "Поделиться ссылкой на модель",
 diff --git a/apps/mobile/src/i18n/translations/sv.json b/apps/mobile/src/i18n/translations/sv.json
-index 0d73082ba6..e9b779c23a 100644
+index d7d9895708..37380a4a3b 100644
 --- a/apps/mobile/src/i18n/translations/sv.json
 +++ b/apps/mobile/src/i18n/translations/sv.json
-@@ -5426,6 +5426,8 @@
+@@ -5422,6 +5422,8 @@
    "5a190a1ff9c1bfeb": "Rubriker",
    "77e5d94940eab20c": "Länkar",
    "f060dfc4581205ca": "Bilder",
@@ -67046,10 +67046,10 @@ index 0d73082ba6..e9b779c23a 100644
    "0ace4a65809cf492": "Kopiera modellreferens",
    "9b718218125680d9": "Dela modellreferens",
 diff --git a/apps/mobile/src/i18n/translations/zh.json b/apps/mobile/src/i18n/translations/zh.json
-index bf8b5fb146..2948ef70c6 100644
+index 7ee8fd2bf8..f2f2d9010b 100644
 --- a/apps/mobile/src/i18n/translations/zh.json
 +++ b/apps/mobile/src/i18n/translations/zh.json
-@@ -4789,6 +4789,8 @@
+@@ -4785,6 +4785,8 @@
    "5a190a1ff9c1bfeb": "标题",
    "77e5d94940eab20c": "链接",
    "f060dfc4581205ca": "图片",

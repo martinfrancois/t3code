@@ -1,0 +1,85 @@
+name: iOS builds
+on:
+  push:
+    branches: [ci/table-selection]
+    paths: [ci/final.patch, .github/workflows/ios.yml]
+permissions:
+  contents: read
+concurrency:
+  group: ios
+  cancel-in-progress: true
+jobs:
+  library:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        path: app
+        sparse-checkout: ci
+    - uses: actions/checkout@v6
+      with:
+        repository: pingdotgg/enriched-markdown
+        ref: t3/mobile-tarball-compact
+        fetch-depth: 0
+        path: lib
+    - name: Apply the library commit
+      working-directory: lib
+      run: |
+        git fetch ../app/ci/library.bundle fix/android-table-cell-selection:change
+        git checkout change
+        git log --oneline -2
+    - uses: actions/setup-node@v6
+      with:
+        node-version-file: lib/.nvmrc
+    - name: Install and build
+      working-directory: lib
+      run: |
+        sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+        corepack enable && yarn install --immutable
+        yarn prepare
+        rm -rf apps/react-native-example/ios/Pods apps/react-native-example/ios/Podfile.lock
+    - name: Build the example app and run the iOS unit tests
+      working-directory: lib
+      shell: bash
+      run: yarn test:ios 2>&1 | tee "$RUNNER_TEMP/ios.log"
+    - uses: actions/upload-artifact@v6
+      if: success() || failure()
+      with: { name: library-ios-log, path: "${{ runner.temp }}/ios.log" }
+  app:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [expo, nitro]
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+      T3_NATIVE_CLIENT_CACHE: 'off'
+      T3_NATIVE_CLIENT_VERBOSE: '1'
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        sparse-checkout: |
+          /*
+          !/.repos/
+        sparse-checkout-cone-mode: false
+    - name: Apply to a clean base
+      run: |
+        cp -r ci "$RUNNER_TEMP/ci"
+        git fetch -q --depth=1 origin 322e1412bb33658e8b90d8b7639edb3e866bcddf
+        git checkout -q 322e1412bb33658e8b90d8b7639edb3e866bcddf
+        git apply --index "$RUNNER_TEMP/ci/final.patch"
+        ls apps/mobile/deps
+        xcodebuild -version
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+      if: matrix.app == 'nitro'
+    - uses: ./.github/actions/setup-ci-deps
+      with:
+        install-args: --filter=@t3tools/${{ matrix.app == 'nitro' && 'mobile-nitro' || 'mobile' }}... --filter=@t3tools/scripts...
+    - name: Build
+      shell: bash
+      run: node scripts/mobile-native-client.ts ensure ios --prepare --app ${{ matrix.app }} 2>&1 | tee "$RUNNER_TEMP/build.log"
+    - uses: actions/upload-artifact@v6
+      if: success() || failure()
+      with: { name: "${{ matrix.app }}-ios-log", path: "${{ runner.temp }}/build.log" }

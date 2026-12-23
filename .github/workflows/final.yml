@@ -21,8 +21,8 @@ jobs:
     - name: Apply to a clean base
       run: |
         cp -r ci "$RUNNER_TEMP/ci"
-        git fetch -q --depth=1 origin 1b7699daf7786cf71ee4ab73e4b6d22379da2bd5
-        git checkout -q 1b7699daf7786cf71ee4ab73e4b6d22379da2bd5
+        git fetch -q --depth=1 origin 322e1412bb33658e8b90d8b7639edb3e866bcddf
+        git checkout -q 322e1412bb33658e8b90d8b7639edb3e866bcddf
         git apply --index "$RUNNER_TEMP/ci/final.patch"
         git diff --stat
     - uses: ./.github/actions/setup-ci-deps
@@ -35,4 +35,4 @@ jobs:
       if: success() || failure()
     - name: Checks for the changed files
       if: success() || failure()
-      run: vp run check:changed 1b7699daf7786cf71ee4ab73e4b6d22379da2bd5
+      run: vp run check:changed 322e1412bb33658e8b90d8b7639edb3e866bcddf
