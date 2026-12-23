@@ -82,6 +82,12 @@ const record = (name: string, value: unknown) => {
   results[name] = value;
   log(`RESULT ${name}: ${JSON.stringify(value)}`);
 };
+/** The selection handles are popup windows of their own. */
+const handleBoxes = () =>
+  [...adb("shell", "dumpsys window windows").matchAll(/Window #\d+ Window\{\S+ \S+ (PopupWindow:\S+)\}[\s\S]*?(?=Window #|$)/g)]
+    .map(([block, name]) => ({ name, frame: block.match(/ frame=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/)?.slice(1).map(Number) }))
+    .flatMap(({ frame }) => (frame && frame[2]! - frame[0]! < 200 && frame[3]! - frame[1]! < 200 ? [frame] : []))
+    .sort((a, b) => a[0]! - b[0]!);
 /** Everything a floating menu could show: short texts that were not there before the press. */
 const menuAfter = (before: Node[], after: Node[]) => {
   const old = new Set(before.flatMap((node) => [node.text, node.desc]));
@@ -139,20 +145,22 @@ try {
   if (!paragraph) throw new Error("The thread did not open.");
 
   adb("shell", "rm -f /sdcard/run.mp4");
-  children.push(cp.spawn("adb", ["shell", "screenrecord", "--time-limit", "170", "--bit-rate", "6000000", "/sdcard/run.mp4"], { stdio: "ignore" }));
+  children.push(cp.spawn("adb", ["shell", "screenrecord", "--time-limit", "180", "--bit-rate", "6000000", "/sdcard/run.mp4"], { stdio: "ignore" }));
   await sleep(1500);
 
   // Cells are real views in one client and rows in the other, so aim by the row when needed.
-  const target = async (cell: RegExp, row: RegExp, share: number) => {
-    const node = (await find(cell, 3)) ?? (await find(row, 10));
+  const target = async (cell: RegExp, row: RegExp, share: number, last: boolean) => {
+    const node = last
+      ? (dump().filter((item) => has(item, cell)).sort((a, b) => a.box[1] - b.box[1]).at(-1) ?? null)
+      : ((await find(cell, 3)) ?? (await find(row, 10)));
     if (!node) throw new Error(`No target for ${cell}`);
     const [left, top, right, bottom] = node.box;
     const wide = node.text.length + node.desc.length > 45;
     return [Math.round(left + (wide ? (right - left) * share : Math.min(70, (right - left) / 2))), Math.round((top + bottom) / 2)] as const;
   };
-  const scenario = async (name: string, cell: RegExp, row: RegExp, share: number, action: string | null) => {
+  const scenario = async (name: string, cell: RegExp, row: RegExp, share: number, action: string | null, settle = 6000, last = false) => {
     const before = dump();
-    const at = await target(cell, row, share);
+    const at = await target(cell, row, share, last);
     press(...at);
     await sleep(1500);
     shot(name);
@@ -175,15 +183,47 @@ try {
         await sleep(1200);
         shot(`${name}-after`);
         record(`${name} clipboard preview`, menuAfter(before, dump(`${name}-after`)));
-      } else record(`${name} action missing`, action);
+      } else {
+        record(`${name} action missing`, action);
+        adb("shell", "input keyevent KEYCODE_BACK");
+        await sleep(1000);
+        if (!(await find(/normal paragraph follows/, 5))) throw new Error("Back left the thread");
+      }
     }
-    await sleep(6000);
+    await sleep(settle);
     return at;
   };
   await scenario("cell", /^Selects words inside one cell$/, /Selects words inside one cell/, 0.3, "Copy");
   await scenario("link", /^See docs first$/, /See docs first/, 0.55, "Copy");
   await scenario("table", /^Mobile$/, /Selects words inside one cell/, 0.06, "Copy table");
   await scenario("table-markdown", /^Mobile$/, /Selects words inside one cell/, 0.06, "Copy table as Markdown");
+  if (variant === "fixed") {
+    // Drag the end handle, which hangs below the end of the selected word, across the cell.
+    const cell = (await find(/^Selects words inside one cell$/, 3)) ?? null;
+    const from = await scenario("drag-start", /^Selects words inside one cell$/, /Selects words inside one cell/, 0.3, null, 500);
+    const handles = handleBoxes();
+    record("handles", handles);
+    const end = handles.at(-1);
+    if (end) {
+      const x = Math.round((end[0] + end[2]) / 2);
+      const y = Math.round((end[1] + end[3]) / 2);
+      adb("shell", `input swipe ${x} ${y} ${x + 230} ${y} 1200`);
+      await sleep(1500);
+      shot("dragged");
+      const copy = await find("Copy", 3, "dragged");
+      if (copy) tap(...center(copy));
+      await sleep(1200);
+      shot("dragged-copied");
+      record("dragged clipboard", dump("dragged-copied").map((node) => node.text).filter((text) => /Selects/.test(text)));
+      await sleep(6000);
+    }
+    record("cell node", [cell?.box, from]);
+    await scenario("cite", /^Selects words inside one cell$/, /Selects words inside one cell/, 0.3, "Cite");
+    adb("shell", "input keyevent KEYCODE_BACK");
+    await sleep(1500);
+    shot("cite-closed");
+  }
+  await scenario("paragraph-link", /^See docs first$/, /never matches this/, 0.5, null, 0, true);
   const at = await scenario("scroll", /^Mobile$/, /Selects words inside one cell/, 0.06, null);
   adb("shell", `input swipe 900 ${at[1] + 90} 250 ${at[1] + 90} 500`);
   await sleep(1500);

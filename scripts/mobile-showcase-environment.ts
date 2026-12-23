@@ -156,7 +156,7 @@ export const SHOWCASE_THREADS = [
     request:
       "Give T3 Code a remote-first command center. Make three machines feel one tap away, keep agent work in sync, and make every handoff feel instant.",
     response:
-      "Both clients render the same table.\n\n| Client | Behaviour | Reference | Status | Notes |\n| --- | --- | --- | --- | --- |\n| Mobile | Selects words inside one cell | See [docs](https://example.com) first | Ready | Scrolls sideways when it is wide |\n| Nitro | Keeps the handles in place | Plain `code` value | Pending | Second row of the table |\n\nA normal paragraph follows the table.",
+      "Both clients render the same table.\n\n| Client | Behaviour | Reference | Status | Notes |\n| --- | --- | --- | --- | --- |\n| Mobile | Selects words inside one cell | See [docs](https://example.com) first | Ready | Scrolls sideways when it is wide |\n| Nitro | Keeps the handles in place | Plain `code` value | Pending | Second row of the table |\n\nA normal paragraph follows the table.\n\nSee [docs](https://example.com) first",
   },
   {
     id: "pocket-command-center",

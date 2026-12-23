@@ -50,6 +50,9 @@ jobs:
       - uses: ./.github/actions/setup-ci-deps
         with:
           install-args: --filter=@t3tools/${{ matrix.app == 'nitro' && 'mobile-nitro' || 'mobile' }}... --filter=@t3tools/scripts... --filter=t3...
+      - if: matrix.app == 'nitro'
+        run: vp run prepare:native
+        working-directory: apps/mobile-nitro
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - name: Enable KVM
