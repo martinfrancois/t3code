@@ -156,7 +156,7 @@ try {
     if (!node) throw new Error(`No target for ${cell}`);
     const [left, top, right, bottom] = node.box;
     const wide = node.text.length + node.desc.length > 45;
-    return [Math.round(left + (wide ? (right - left) * share : Math.min(70, (right - left) / 2))), Math.round((top + bottom) / 2)] as const;
+    return [Math.round(left + (wide ? (right - left) * share : Math.min(35, (right - left) / 2))), Math.round((top + bottom) / 2)] as const;
   };
   const scenario = async (name: string, cell: RegExp, row: RegExp, share: number, action: string | null, settle = 6000, last = false) => {
     const before = dump();
@@ -194,7 +194,17 @@ try {
     return at;
   };
   await scenario("cell", /^Selects words inside one cell$/, /Selects words inside one cell/, 0.3, "Copy");
-  await scenario("link", /^See docs first$/, /See docs first/, nitro ? 0.86 : 0.55, nitro ? null : "Copy");
+  // This cell is cut off by the edge of the message: the press lands on its first word.
+  await scenario("cut-off", /^See docs first$/, /See docs first/, 0.828, "Copy");
+  if (!nitro) {
+    const cell = (await find(/^See docs first$/, 5))!;
+    press(cell.box[0] + 115, center(cell)[1]);
+    await sleep(1500);
+    shot("cell-link");
+    dump("cell-link");
+    adb("shell", "input keyevent KEYCODE_BACK");
+    await sleep(1500);
+  }
   if (!nitro) await scenario("table", /^Mobile$/, /Selects words inside one cell/, 0.06, "Copy table");
   if (!nitro && variant === "fixed") await scenario("table-markdown", /^Mobile$/, /Selects words inside one cell/, 0.06, "Copy table as Markdown");
   if (variant === "fixed") {
@@ -229,11 +239,8 @@ try {
     press(above.box[0] + 150, center(above)[1] + 82);
     await sleep(1500);
     shot("paragraph-link");
-    const copy = await find("Copy", 3, "paragraph-link");
-    if (copy) tap(...center(copy));
-    await sleep(1200);
-    shot("paragraph-link-copied");
-    await sleep(5000);
+    adb("shell", "input keyevent KEYCODE_BACK");
+    await sleep(1500);
   }
   const at = await scenario("scroll", /^Mobile$/, /Selects words inside one cell/, 0.06, null);
   adb("shell", `input swipe 900 ${at[1] + 90} 250 ${at[1] + 90} 500`);

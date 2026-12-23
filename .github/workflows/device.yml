@@ -34,7 +34,7 @@ jobs:
         with:
           name: ${{ matrix.app }}-${{ matrix.variant }}
           path: ${{ runner.temp }}/apk
-          run-id: ${{ steps.build.outputs.id }}
+          run-id: ${{ matrix.variant == 'base' && '51414330500' || steps.build.outputs.id }}
           github-token: ${{ github.token }}
       - if: matrix.variant == 'fixed' && matrix.app == 'expo'
         uses: actions/download-artifact@v7
