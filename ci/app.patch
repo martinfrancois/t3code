@@ -1,5 +1,5 @@
 diff --git a/apps/mobile-nitro/Modules/T3Markdown/android/src/main/java/com/margelo/nitro/app/t3markdown/MarkdownBlocks.kt b/apps/mobile-nitro/Modules/T3Markdown/android/src/main/java/com/margelo/nitro/app/t3markdown/MarkdownBlocks.kt
-index 2aee07dc0c..11cfb606a4 100644
+index 2aee07dc0c..77ed050d57 100644
 --- a/apps/mobile-nitro/Modules/T3Markdown/android/src/main/java/com/margelo/nitro/app/t3markdown/MarkdownBlocks.kt
 +++ b/apps/mobile-nitro/Modules/T3Markdown/android/src/main/java/com/margelo/nitro/app/t3markdown/MarkdownBlocks.kt
 @@ -24,6 +24,7 @@ import android.text.TextUtils
@@ -94,7 +94,7 @@ index 2aee07dc0c..11cfb606a4 100644
  
    /** The tapped checkbox's index among the document's task items. */
    var onTaskClick: ((index: Int, checked: Boolean, text: String) -> Unit)? = null
-@@ -577,7 +626,7 @@ internal class CodeBlockView(context: Context) : ViewGroup(context) {
+@@ -577,12 +626,15 @@ internal class CodeBlockView(context: Context) : ViewGroup(context) {
    }
  }
  
@@ -103,7 +103,15 @@ index 2aee07dc0c..11cfb606a4 100644
  private class TableGridView(context: Context) : View(context) {
    var grid: TableGrid? = null
      set(value) {
-@@ -595,6 +644,24 @@ private class TableGridView(context: Context) : View(context) {
+       if (field === value) return
+       field = value
++      // A long press still waiting to fire holds a cell of the grid this one replaces.
++      removeCallbacks(longPress)
++      pressedCell = null
+       rows.invalidateRoot()
+     }
+   var tableStyle: MarkdownStyle? = null
+@@ -595,6 +647,24 @@ private class TableGridView(context: Context) : View(context) {
    private var downX = 0f
    private var downY = 0f
    private var activeUrl: String? = null
@@ -128,7 +136,7 @@ index 2aee07dc0c..11cfb606a4 100644
  
    // The table is drawn on one canvas. Expose one stop per nonempty row.
    private val rows = object : ExploreByTouchHelper(this) {
-@@ -654,7 +721,7 @@ private class TableGridView(context: Context) : View(context) {
+@@ -654,7 +724,7 @@ private class TableGridView(context: Context) : View(context) {
        var x = 0
        for (column in shown.columnWidths.indices) {
          val cell = shown.cells[row][column]
@@ -137,7 +145,7 @@ index 2aee07dc0c..11cfb606a4 100644
            val dx = x + half + shown.padH
            val dy = y + half + shown.padV
            canvas.translate(dx, dy)
-@@ -682,64 +749,114 @@ private class TableGridView(context: Context) : View(context) {
+@@ -682,64 +752,114 @@ private class TableGridView(context: Context) : View(context) {
    }
  
    private fun urlAt(x: Float, y: Float): String? {
@@ -278,7 +286,7 @@ index 2aee07dc0c..11cfb606a4 100644
      if (segment === next && gridView.tableStyle === style) return
      segment = next
      gridView.tableStyle = style
-@@ -752,10 +869,22 @@ internal class TableView(context: Context) : ViewGroup(context) {
+@@ -752,10 +872,22 @@ internal class TableView(context: Context) : ViewGroup(context) {
  
    fun unbind() {
      segment = null
@@ -301,7 +309,7 @@ index 2aee07dc0c..11cfb606a4 100644
    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
      val shown = segment?.grid
      val natural = shown?.width ?: 0
-@@ -794,9 +923,11 @@ internal class MarkdownContainerView(context: Context) : ViewGroup(context) {
+@@ -794,9 +926,11 @@ internal class MarkdownContainerView(context: Context) : ViewGroup(context) {
  
    private var selectionView: TextView? = null
    private var selectionHost: MarkdownTextView? = null
@@ -313,7 +321,7 @@ index 2aee07dc0c..11cfb606a4 100644
    }
  
    fun citationText(selected: View? = null, selection: TextView? = null, onRange: (Int, Int) -> Unit = { _, _ -> }): String = buildString {
-@@ -809,7 +940,10 @@ internal class MarkdownContainerView(context: Context) : ViewGroup(context) {
+@@ -809,7 +943,10 @@ internal class MarkdownContainerView(context: Context) : ViewGroup(context) {
        }
        if (part.isEmpty()) return@forEachIndexed
        if (isNotEmpty()) append('\n')
@@ -325,7 +333,7 @@ index 2aee07dc0c..11cfb606a4 100644
          val start = Selection.getSelectionStart(part).takeIf { it >= 0 } ?: active.selectionStart
          val end = Selection.getSelectionEnd(part).takeIf { it >= 0 } ?: active.selectionEnd
          onRange(length + start, length + end)
-@@ -825,11 +959,46 @@ internal class MarkdownContainerView(context: Context) : ViewGroup(context) {
+@@ -825,11 +962,46 @@ internal class MarkdownContainerView(context: Context) : ViewGroup(context) {
    private fun beginSelection(host: MarkdownTextView, segment: TextSegment, style: MarkdownStyle, x: Float, y: Float) {
      endSelection()
      if (host.parent !== this || host.width <= 0) return
@@ -373,7 +381,7 @@ index 2aee07dc0c..11cfb606a4 100644
      view.setTextColor(style.bodyColor)
      view.setLinkTextColor(style.linkColor)
      view.highlightColor = withAlpha(style.linkColor, 0x55)
-@@ -838,7 +1007,7 @@ internal class MarkdownContainerView(context: Context) : ViewGroup(context) {
+@@ -838,7 +1010,7 @@ internal class MarkdownContainerView(context: Context) : ViewGroup(context) {
        view.textSelectHandleLeft?.mutate()?.let { it.setTint(style.linkColor); view.setTextSelectHandleLeft(it) }
        view.textSelectHandleRight?.mutate()?.let { it.setTint(style.linkColor); view.setTextSelectHandleRight(it) }
      }
@@ -382,7 +390,7 @@ index 2aee07dc0c..11cfb606a4 100644
      view.customSelectionActionModeCallback = object : ActionMode.Callback {
        override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
          if (callbacks.onCite != null) {
-@@ -847,11 +1016,11 @@ internal class MarkdownContainerView(context: Context) : ViewGroup(context) {
+@@ -847,11 +1019,11 @@ internal class MarkdownContainerView(context: Context) : ViewGroup(context) {
              if (view.hasSelection()) {
                var start = -1
                var end = -1
@@ -396,7 +404,7 @@ index 2aee07dc0c..11cfb606a4 100644
              }
              mode.finish()
              true
-@@ -868,27 +1037,18 @@ internal class MarkdownContainerView(context: Context) : ViewGroup(context) {
+@@ -868,27 +1040,18 @@ internal class MarkdownContainerView(context: Context) : ViewGroup(context) {
          post { if (selectionView === view && !view.hasSelection()) endSelection() }
        }
      }
@@ -432,7 +440,7 @@ index 2aee07dc0c..11cfb606a4 100644
    }
  
    private fun endSelection() {
-@@ -899,7 +1059,9 @@ internal class MarkdownContainerView(context: Context) : ViewGroup(context) {
+@@ -899,7 +1062,9 @@ internal class MarkdownContainerView(context: Context) : ViewGroup(context) {
        it.touchForward = null
      }
      selectionHost = null
@@ -444,10 +452,10 @@ index 2aee07dc0c..11cfb606a4 100644
    }
  
 diff --git a/apps/mobile/src/i18n/translations/de.json b/apps/mobile/src/i18n/translations/de.json
-index c819f10a4f..7b6dee0ee0 100644
+index e8a9994ade..37520fd3a0 100644
 --- a/apps/mobile/src/i18n/translations/de.json
 +++ b/apps/mobile/src/i18n/translations/de.json
-@@ -5798,6 +5798,8 @@
+@@ -5792,6 +5792,8 @@
    "5a190a1ff9c1bfeb": "Überschriften",
    "77e5d94940eab20c": "Links",
    "f060dfc4581205ca": "Bilder",
@@ -457,10 +465,10 @@ index c819f10a4f..7b6dee0ee0 100644
    "0ace4a65809cf492": "Modellreferenz kopieren",
    "9b718218125680d9": "Modellreferenz teilen",
 diff --git a/apps/mobile/src/i18n/translations/en.json b/apps/mobile/src/i18n/translations/en.json
-index 4b5fe171ac..01b3e8ed7e 100644
+index 71c834408b..5a08c7aa7f 100644
 --- a/apps/mobile/src/i18n/translations/en.json
 +++ b/apps/mobile/src/i18n/translations/en.json
-@@ -5174,6 +5174,8 @@
+@@ -5168,6 +5168,8 @@
    "5a190a1ff9c1bfeb": "Headings",
    "77e5d94940eab20c": "Links",
    "f060dfc4581205ca": "Images",
@@ -470,10 +478,10 @@ index 4b5fe171ac..01b3e8ed7e 100644
    "0ace4a65809cf492": "Copy model reference",
    "9b718218125680d9": "Share model reference",
 diff --git a/apps/mobile/src/i18n/translations/es.json b/apps/mobile/src/i18n/translations/es.json
-index fad714c19c..808574389f 100644
+index 11256b232c..6a1a6af163 100644
 --- a/apps/mobile/src/i18n/translations/es.json
 +++ b/apps/mobile/src/i18n/translations/es.json
-@@ -5656,6 +5656,8 @@
+@@ -5650,6 +5650,8 @@
    "5a190a1ff9c1bfeb": "Encabezados",
    "77e5d94940eab20c": "Enlaces",
    "f060dfc4581205ca": "Imágenes",
@@ -483,10 +491,10 @@ index fad714c19c..808574389f 100644
    "0ace4a65809cf492": "Copiar referencia del modelo",
    "9b718218125680d9": "Compartir referencia del modelo",
 diff --git a/apps/mobile/src/i18n/translations/fr.json b/apps/mobile/src/i18n/translations/fr.json
-index 8089162329..e6a258161a 100644
+index 08c5114fc6..d2c0d20cbf 100644
 --- a/apps/mobile/src/i18n/translations/fr.json
 +++ b/apps/mobile/src/i18n/translations/fr.json
-@@ -5682,6 +5682,8 @@
+@@ -5676,6 +5676,8 @@
    "5a190a1ff9c1bfeb": "Titres",
    "77e5d94940eab20c": "Liens",
    "f060dfc4581205ca": "Images",
@@ -496,10 +504,10 @@ index 8089162329..e6a258161a 100644
    "0ace4a65809cf492": "Copier la référence du modèle",
    "9b718218125680d9": "Partager la référence du modèle",
 diff --git a/apps/mobile/src/i18n/translations/ja.json b/apps/mobile/src/i18n/translations/ja.json
-index a25b10090b..8c84bd717c 100644
+index 38090cab5a..1f06ddbb81 100644
 --- a/apps/mobile/src/i18n/translations/ja.json
 +++ b/apps/mobile/src/i18n/translations/ja.json
-@@ -5710,6 +5710,8 @@
+@@ -5704,6 +5704,8 @@
    "5a190a1ff9c1bfeb": "見出し",
    "77e5d94940eab20c": "リンク",
    "f060dfc4581205ca": "画像",
@@ -509,10 +517,10 @@ index a25b10090b..8c84bd717c 100644
    "0ace4a65809cf492": "モデルの参照をコピー",
    "9b718218125680d9": "モデルの参照を共有",
 diff --git a/apps/mobile/src/i18n/translations/ko.json b/apps/mobile/src/i18n/translations/ko.json
-index 483a79f781..f795bfa88f 100644
+index 5af4e5eb83..3c6dfcf590 100644
 --- a/apps/mobile/src/i18n/translations/ko.json
 +++ b/apps/mobile/src/i18n/translations/ko.json
-@@ -5000,6 +5000,8 @@
+@@ -4994,6 +4994,8 @@
    "5a190a1ff9c1bfeb": "제목",
    "77e5d94940eab20c": "링크",
    "f060dfc4581205ca": "이미지",
@@ -522,10 +530,10 @@ index 483a79f781..f795bfa88f 100644
    "0ace4a65809cf492": "모델 참조 복사",
    "9b718218125680d9": "모델 참조 공유",
 diff --git a/apps/mobile/src/i18n/translations/pl.json b/apps/mobile/src/i18n/translations/pl.json
-index aaeff1efd3..967a0c55f9 100644
+index 91eadc1756..566afb20b4 100644
 --- a/apps/mobile/src/i18n/translations/pl.json
 +++ b/apps/mobile/src/i18n/translations/pl.json
-@@ -6073,6 +6073,8 @@
+@@ -6067,6 +6067,8 @@
    "5a190a1ff9c1bfeb": "Nagłówki",
    "77e5d94940eab20c": "Linki",
    "f060dfc4581205ca": "Obrazy",
@@ -535,10 +543,10 @@ index aaeff1efd3..967a0c55f9 100644
    "0ace4a65809cf492": "Skopiuj odwołanie do modelu",
    "9b718218125680d9": "Udostępnij odwołanie do modelu",
 diff --git a/apps/mobile/src/i18n/translations/pt-BR.json b/apps/mobile/src/i18n/translations/pt-BR.json
-index 9bc6d57bd8..ad3cc30b12 100644
+index 26d547f3ca..a1f6a1f1d1 100644
 --- a/apps/mobile/src/i18n/translations/pt-BR.json
 +++ b/apps/mobile/src/i18n/translations/pt-BR.json
-@@ -5620,6 +5620,8 @@
+@@ -5614,6 +5614,8 @@
    "5a190a1ff9c1bfeb": "Títulos",
    "77e5d94940eab20c": "Links",
    "f060dfc4581205ca": "Imagens",
@@ -548,10 +556,10 @@ index 9bc6d57bd8..ad3cc30b12 100644
    "0ace4a65809cf492": "Copiar referência do modelo",
    "9b718218125680d9": "Compartilhar referência do modelo",
 diff --git a/apps/mobile/src/i18n/translations/ru.json b/apps/mobile/src/i18n/translations/ru.json
-index 469dc23cec..0b6ccd202b 100644
+index 0eee996b10..c538cf380f 100644
 --- a/apps/mobile/src/i18n/translations/ru.json
 +++ b/apps/mobile/src/i18n/translations/ru.json
-@@ -5913,6 +5913,8 @@
+@@ -5907,6 +5907,8 @@
    "5a190a1ff9c1bfeb": "Заголовки",
    "77e5d94940eab20c": "Ссылки",
    "f060dfc4581205ca": "Изображения",
@@ -561,10 +569,10 @@ index 469dc23cec..0b6ccd202b 100644
    "0ace4a65809cf492": "Копировать ссылку на модель",
    "9b718218125680d9": "Поделиться ссылкой на модель",
 diff --git a/apps/mobile/src/i18n/translations/sv.json b/apps/mobile/src/i18n/translations/sv.json
-index 0d73082ba6..e9b779c23a 100644
+index 052088679c..9e77b12b28 100644
 --- a/apps/mobile/src/i18n/translations/sv.json
 +++ b/apps/mobile/src/i18n/translations/sv.json
-@@ -5426,6 +5426,8 @@
+@@ -5420,6 +5420,8 @@
    "5a190a1ff9c1bfeb": "Rubriker",
    "77e5d94940eab20c": "Länkar",
    "f060dfc4581205ca": "Bilder",
@@ -574,10 +582,10 @@ index 0d73082ba6..e9b779c23a 100644
    "0ace4a65809cf492": "Kopiera modellreferens",
    "9b718218125680d9": "Dela modellreferens",
 diff --git a/apps/mobile/src/i18n/translations/zh.json b/apps/mobile/src/i18n/translations/zh.json
-index bf8b5fb146..2948ef70c6 100644
+index 35ba30dbf2..feb2f23e46 100644
 --- a/apps/mobile/src/i18n/translations/zh.json
 +++ b/apps/mobile/src/i18n/translations/zh.json
-@@ -4789,6 +4789,8 @@
+@@ -4783,6 +4783,8 @@
    "5a190a1ff9c1bfeb": "标题",
    "77e5d94940eab20c": "链接",
    "f060dfc4581205ca": "图片",
