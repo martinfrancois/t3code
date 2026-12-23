@@ -1,0 +1,38 @@
+name: Check the final commit
+on:
+  push:
+    branches: [ci/table-selection]
+    paths: [ci/final.patch, .github/workflows/final.yml]
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NODE_OPTIONS: --max-old-space-size=8192
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        sparse-checkout: |
+          /*
+          !/.repos/
+        sparse-checkout-cone-mode: false
+    - name: Apply to a clean base
+      run: |
+        cp -r ci "$RUNNER_TEMP/ci"
+        git fetch -q --depth=1 origin 1b7699daf7786cf71ee4ab73e4b6d22379da2bd5
+        git checkout -q 1b7699daf7786cf71ee4ab73e4b6d22379da2bd5
+        git apply --index "$RUNNER_TEMP/ci/final.patch"
+        git diff --stat
+    - uses: ./.github/actions/setup-ci-deps
+    - name: Unchanged by the install
+      if: success() || failure()
+      run: git diff --stat -- pnpm-lock.yaml && git diff --binary > "$RUNNER_TEMP/result.patch"
+    - uses: actions/upload-artifact@v6
+      with: { name: final-result, path: "${{ runner.temp }}/result.patch" }
+    - run: node scripts/i18n-check.ts
+      if: success() || failure()
+    - name: Checks for the changed files
+      if: success() || failure()
+      run: vp run check:changed 1b7699daf7786cf71ee4ab73e4b6d22379da2bd5
