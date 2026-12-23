@@ -10,7 +10,7 @@ const head = git(repo, "rev-parse", "HEAD"), old = git(repo, "rev-parse", "HEAD~
 const none = join(W, "no-hooks");
 const hook = join(git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir"), "hooks", "post-checkout");
 writeFileSync(hook, `#!/bin/sh\necho "$1 $2 $3" >> "${W.replaceAll("\\", "/")}/hooks.log"\n`); chmodSync(hook, 0o755);
-const early = (name, at) => git(repo, "-c", `core.hooksPath=${none}`, "-c", `checkout.workers=${workers}`, "worktree", "add", "--detach", join(W, `.ready-${name}`), at);
+const early = (name, at) => { git(repo, "-c", `core.hooksPath=${none}`, "-c", `checkout.workers=${workers}`, "worktree", "add", "--detach", join(W, `.ready-${name}`), at); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1100); git(join(W, `.ready-${name}`), "update-index", "-q", "--refresh", "--force-write-index"); };
 const send = (name) => { const p = join(W, name); git(repo, "branch", name, head); git(repo, "worktree", "move", join(W, `.ready-${name}`), p); git(p, "checkout", "-q", name); return p; };
 const rows = { normal: [], same: [], behind: [] }; let bad = 0;
 const check = (p, name) => { if (git(p, "status", "--porcelain") !== "" || git(p, "rev-parse", "HEAD") !== head || git(p, "branch", "--show-current") !== name) bad++; };
