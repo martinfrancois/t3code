@@ -1,0 +1,215 @@
+// Drives one app on a running emulator and records what a long press in a table does.
+import * as cp from "node:child_process";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { SHOWCASE_ENVIRONMENTS } from "../scripts/mobile-showcase-environment.ts";
+import { issuePairingCredential, startShowcaseEnvironments } from "../scripts/mobile-showcase.ts";
+
+const [app, variant, apk] = process.argv.slice(2) as [string, string, string];
+const out = path.resolve(process.env.OUT ?? "device-out", `${app}-${variant}`);
+fs.mkdirSync(out, { recursive: true });
+const nitro = app === "nitro";
+const pkg = nitro ? "com.t3tools.nitrotrial" : "com.t3tools.t3code.dev";
+const scheme = nitro ? "t3nitro" : "t3code-dev";
+const port = 8081;
+const children: cp.ChildProcess[] = [];
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const log = (line: string) => {
+  console.log(line);
+  fs.appendFileSync(path.join(out, "log.txt"), `${line}\n`);
+};
+const adb = (...args: string[]) =>
+  cp.spawnSync("adb", args, { maxBuffer: 1 << 28, encoding: "utf8" }).stdout ?? "";
+const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
+const open = (url: string) =>
+  log(adb("shell", `am start -W -a android.intent.action.VIEW -d ${quote(url)} ${pkg}`).trim());
+let step = 0;
+const shot = (name: string) => {
+  const png = cp.spawnSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 1 << 28 }).stdout;
+  fs.writeFileSync(path.join(out, `${String(++step).padStart(2, "0")}-${name}.png`), png);
+};
+interface Node {
+  readonly text: string;
+  readonly desc: string;
+  readonly cls: string;
+  readonly pkg: string;
+  readonly focused: boolean;
+  readonly box: readonly [number, number, number, number];
+}
+const unescape = (value: string) =>
+  value
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#10;", "\n")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
+const dump = (name?: string): Node[] => {
+  adb("shell", "rm -f /sdcard/ui.xml; uiautomator dump --windows /sdcard/ui.xml || uiautomator dump /sdcard/ui.xml");
+  const xml = adb("exec-out", "cat", "/sdcard/ui.xml");
+  if (name) fs.writeFileSync(path.join(out, `${String(step).padStart(2, "0")}-${name}.xml`), xml);
+  return [...xml.matchAll(/<node [^>]*>/g)].map(([tag]) => {
+    const attr = (key: string) => unescape(tag.match(new RegExp(` ${key}="([^"]*)"`))?.[1] ?? "");
+    const box = (attr("bounds").match(/-?\d+/g) ?? []).map(Number);
+    return {
+      text: attr("text"),
+      desc: attr("content-desc"),
+      cls: attr("class"),
+      pkg: attr("package"),
+      focused: attr("focused") === "true",
+      box: box as unknown as Node["box"],
+    };
+  });
+};
+const has = (node: Node, text: string | RegExp) =>
+  typeof text === "string"
+    ? node.text === text || node.desc === text
+    : text.test(node.text) || text.test(node.desc);
+const find = async (text: string | RegExp, seconds = 20, name?: string) => {
+  const end = Date.now() + seconds * 1000;
+  for (;;) {
+    const hits = dump(name).filter((node) => has(node, text) && node.box[2] > node.box[0]);
+    if (hits.length > 0)
+      return hits.sort((a, b) => (a.box[2] - a.box[0]) * (a.box[3] - a.box[1]) - (b.box[2] - b.box[0]) * (b.box[3] - b.box[1]))[0]!;
+    if (Date.now() > end) return null;
+    await sleep(700);
+  }
+};
+const center = ({ box }: Node) => [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2].map(Math.round) as [number, number];
+const tap = (x: number, y: number) => adb("shell", `input tap ${x} ${y}`);
+const press = (x: number, y: number) => adb("shell", `input swipe ${x} ${y} ${x} ${y} 900`);
+const results: Record<string, unknown> = {};
+const record = (name: string, value: unknown) => {
+  results[name] = value;
+  log(`RESULT ${name}: ${JSON.stringify(value)}`);
+};
+/** Everything a floating menu could show: short texts that were not there before the press. */
+const menuAfter = (before: Node[], after: Node[]) => {
+  const old = new Set(before.flatMap((node) => [node.text, node.desc]));
+  return [...new Set(after.flatMap((node) => [node.text, node.desc]).filter((text) => text && !old.has(text)))];
+};
+
+try {
+  const root = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP ?? "/tmp", "table-"));
+  const [environment] = await startShowcaseEnvironments(root, (server) => children.push(server), [SHOWCASE_ENVIRONMENTS[0]]);
+  if (!environment) throw new Error("No environment");
+  log(`server ${environment.port} ${environment.environmentId}`);
+  const metroLog = fs.openSync(path.join(out, "bundler.txt"), "w");
+  children.push(
+    cp.spawn("vp", nitro ? ["run", "start"] : ["exec", "expo", "start", "--dev-client", "--port", String(port)], {
+      cwd: path.resolve("apps", nitro ? "mobile-nitro" : "mobile"),
+      stdio: ["ignore", metroLog, metroLog],
+      env: { ...process.env, APP_VARIANT: "development", CI: "1" },
+    }),
+  );
+  for (let i = 0; i < 120; i++) {
+    if (await fetch(`http://127.0.0.1:${port}/`).then(() => true, () => false)) break;
+    await sleep(1000);
+  }
+  adb("logcat", "-c");
+  adb("shell", "settings put secure show_ime_with_hard_keyboard 0");
+  log(cp.spawnSync("adb", ["install", "-r", "-g", apk], { encoding: "utf8" }).stdout);
+  adb("reverse", `tcp:${port}`, `tcp:${port}`);
+  if (nitro) {
+    const activity = adb("shell", `cmd package resolve-activity --brief ${pkg}`).trim().split("\n").at(-1)!;
+    log(adb("shell", `am start -W -n ${activity} --es NitroUIDevServerURL http://127.0.0.1:${port}`));
+  } else {
+    open(`${scheme}://expo-development-client/?url=${encodeURIComponent(`http://127.0.0.1:${port}?disableOnboarding=1`)}&disableOnboarding=1&disableFab=1&disableAutoLaunch=1`);
+  }
+  for (let i = 0; i < 40; i++) {
+    await sleep(6000);
+    const texts = dump().filter((node) => node.pkg === pkg && (node.text || node.desc));
+    if (texts.length > 3 && !texts.some((node) => /bundling|loading from/i.test(node.text))) break;
+  }
+  shot("launched");
+  dump("launched");
+  const credential = await issuePairingCredential(environment.baseDir);
+  const pairing = `http://10.0.2.2:${environment.port}/#token=${credential}`;
+  open(`${scheme}://connections/new?pairingUrl=${encodeURIComponent(pairing)}&autoConnect=1`);
+  await sleep(6000);
+  shot("pairing");
+  const add = nitro ? await find(/^Add environment$/i, 20, "pairing") : null;
+  if (add) tap(...center(add));
+  await sleep(10000);
+  shot("paired");
+  open(`${scheme}://threads/${environment.environmentId}/remote-command-center`);
+  const paragraph = await find(/normal paragraph follows/, 60, "thread");
+  await sleep(2000);
+  shot("thread");
+  dump("thread");
+  if (!paragraph) throw new Error("The thread did not open.");
+
+  adb("shell", "rm -f /sdcard/run.mp4");
+  children.push(cp.spawn("adb", ["shell", "screenrecord", "--time-limit", "170", "--bit-rate", "6000000", "/sdcard/run.mp4"], { stdio: "ignore" }));
+  await sleep(1500);
+
+  // Cells are real views in one client and rows in the other, so aim by the row when needed.
+  const target = async (cell: RegExp, row: RegExp, share: number) => {
+    const node = (await find(cell, 3)) ?? (await find(row, 10));
+    if (!node) throw new Error(`No target for ${cell}`);
+    const [left, top, right, bottom] = node.box;
+    const wide = node.text.length + node.desc.length > 45;
+    return [Math.round(left + (wide ? (right - left) * share : Math.min(70, (right - left) / 2))), Math.round((top + bottom) / 2)] as const;
+  };
+  const scenario = async (name: string, cell: RegExp, row: RegExp, share: number, action: string | null) => {
+    const before = dump();
+    const at = await target(cell, row, share);
+    press(...at);
+    await sleep(1500);
+    shot(name);
+    const after = dump(name);
+    record(`${name} menu`, menuAfter(before, after));
+    if (action) {
+      let item = await find(action, 2);
+      if (!item) {
+        const more = await find(/^More options$/, 2);
+        if (more) {
+          tap(...center(more));
+          await sleep(900);
+          shot(`${name}-more`);
+          record(`${name} more`, menuAfter(before, dump(`${name}-more`)));
+          item = await find(action, 2);
+        }
+      }
+      if (item) {
+        tap(...center(item));
+        await sleep(1200);
+        shot(`${name}-after`);
+        record(`${name} clipboard preview`, menuAfter(before, dump(`${name}-after`)));
+      } else record(`${name} action missing`, action);
+    }
+    await sleep(6000);
+    return at;
+  };
+  await scenario("cell", /^Selects words inside one cell$/, /Selects words inside one cell/, 0.3, "Copy");
+  await scenario("link", /^See docs first$/, /See docs first/, 0.55, "Copy");
+  await scenario("table", /^Mobile$/, /Selects words inside one cell/, 0.06, "Copy table");
+  await scenario("table-markdown", /^Mobile$/, /Selects words inside one cell/, 0.06, "Copy table as Markdown");
+  const at = await scenario("scroll", /^Mobile$/, /Selects words inside one cell/, 0.06, null);
+  adb("shell", `input swipe 900 ${at[1] + 90} 250 ${at[1] + 90} 500`);
+  await sleep(1500);
+  shot("scrolled-sideways");
+  dump("scrolled-sideways");
+  const plain = (await find(/normal paragraph follows/, 5))!;
+  tap(...center(plain));
+  await sleep(1200);
+  shot("cleared");
+  press(...center(plain));
+  await sleep(1200);
+  shot("paragraph");
+  dump("paragraph");
+} catch (error) {
+  log(`FAILED ${error instanceof Error ? error.stack : String(error)}`);
+  shot("failed");
+  dump("failed");
+  process.exitCode = 1;
+} finally {
+  adb("shell", "pkill -INT screenrecord");
+  await sleep(2500);
+  adb("pull", "/sdcard/run.mp4", path.join(out, "run.mp4"));
+  const logcat = adb("logcat", "-d");
+  fs.writeFileSync(path.join(out, "logcat.txt"), logcat);
+  record("crash", /FATAL EXCEPTION|Fatal signal/.test(logcat));
+  fs.writeFileSync(path.join(out, "results.json"), JSON.stringify(results, null, 2));
+  for (const child of children) child.kill("SIGTERM");
+  setTimeout(() => process.exit(), 3000);
+}
