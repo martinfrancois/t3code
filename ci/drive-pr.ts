@@ -198,11 +198,9 @@ try {
     press(x, y);
     await sleep(1500);
     shot(`${name}-word`);
-    for (let i = 0; i < 2; i++) {
-      adb("shell", "input keycombination KEYCODE_CTRL_LEFT KEYCODE_SHIFT_LEFT KEYCODE_DPAD_LEFT");
-      await sleep(700);
-    }
-    await sleep(800);
+    // Shift+Home jumps over the start. Word by word, the selection would end when it gets there.
+    adb("shell", "input keycombination KEYCODE_SHIFT_LEFT KEYCODE_MOVE_HOME");
+    await sleep(1500);
     shot(`${name}-backwards`);
     const cite = await find("Cite", 3, `${name}-backwards`);
     record(`${name} cite offered`, cite !== null);
@@ -210,11 +208,9 @@ try {
     await sleep(2500);
     shot(`${name}-cited`);
     record(`${name} composer`, dump(`${name}-cited`).map((node) => node.text).filter((text) => /t3-citation/.test(text)));
-    adb("shell", "input keyevent KEYCODE_BACK");
+    open(`${scheme}://threads/${environment.environmentId}/remote-command-center`);
+    if (!(await find(/normal paragraph follows/, 20))) throw new Error("The thread did not open again.");
     await sleep(1500);
-    adb("shell", "input keyevent KEYCODE_BACK");
-    await sleep(1500);
-    if (!(await find(/normal paragraph follows/, 5))) throw new Error("Back left the thread");
   };
   if (process.env.ONLY === "backwards") {
     const [x, y] = await target(/^Selects words inside one cell$/, /Selects words inside one cell/, 0.41, false);

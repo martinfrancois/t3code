@@ -2,7 +2,7 @@ name: Backwards selection on an emulator
 on:
   push:
     branches: [ci/table-selection]
-    paths: [.github/workflows/backwards.yml]
+    paths: [.github/workflows/backwards.yml, ci/backwards]
 permissions:
   contents: read
   actions: read
