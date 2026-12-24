@@ -279,6 +279,37 @@ try {
     adb("shell", "input keyevent KEYCODE_BACK");
     await sleep(1500);
   }
+  if (nitro) {
+    for (const [name, at] of [["formula-cell", /E = mc.*Third/], ["formula-paragraph", /^Energy is/]] as const) {
+      const node = (await find(at, 10, name))!;
+      record(`${name} node`, node);
+      const x = name === "formula-cell" ? 300 : node.box[0] + 230;
+      for (const action of [/^Copy as Markdown$/i, /^Cite$/]) {
+        const before = dump();
+        press(x, center(node)[1]);
+        await sleep(1500);
+        shot(name);
+        record(`${name} menu`, menuAfter(before, dump(name)));
+        let item = await find(action, 2);
+        if (!item) {
+          const more = await find(/^More options$/, 2);
+          if (more) tap(...center(more));
+          await sleep(900);
+          shot(`${name}-more`);
+          item = await find(action, 2, `${name}-more`);
+        }
+        if (!item) throw new Error(`${name} offers no ${action}`);
+        tap(...center(item));
+        await sleep(1500);
+        shot(`${name}-after`);
+        record(`${name} ${action} result`, menuAfter(before, dump(`${name}-after`)));
+        await sleep(6000);
+        open(`${scheme}://threads/${environment.environmentId}/remote-command-center`);
+        if (!(await find(/normal paragraph follows/, 20))) throw new Error("The thread did not open again.");
+        await sleep(1500);
+      }
+    }
+  }
   const at = await scenario("scroll", /^Mobile$/, /Selects words inside one cell/, 0.06, null);
   adb("shell", `input swipe 900 ${at[1] + 90} 250 ${at[1] + 90} 500`);
   await sleep(1500);

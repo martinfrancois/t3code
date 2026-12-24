@@ -1,0 +1,34 @@
+name: Checks for the merge with main
+on:
+  push:
+    branches: [ci/table-selection]
+    paths: [ci/pr-commit, .github/workflows/merge-check.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NODE_OPTIONS: --max-old-space-size=8192
+    steps:
+    - uses: actions/checkout@v6
+      with: { path: ci-branch, sparse-checkout: ci }
+    - id: commit
+      run: echo "sha=$(cat ci-branch/ci/pr-commit)" >> "$GITHUB_OUTPUT" && rm -rf ci-branch
+    - uses: actions/checkout@v6
+      with:
+        ref: ${{ steps.commit.outputs.sha }}
+        fetch-depth: 0
+        filter: blob:none
+        sparse-checkout: |
+          /*
+          !/.repos/
+        sparse-checkout-cone-mode: false
+    - uses: ./.github/actions/setup-ci-deps
+    - run: git diff --exit-code --stat
+      if: success() || failure()
+    - run: node scripts/i18n-check.ts
+      if: success() || failure()
+    - run: vp run check:changed "$(git rev-parse HEAD^2)"
+      if: success() || failure()
