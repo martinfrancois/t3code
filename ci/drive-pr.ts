@@ -280,13 +280,15 @@ try {
     await sleep(1500);
   }
   if (nitro) {
-    for (const [name, at] of [["formula-cell", /E = mc.*Third/], ["formula-paragraph", /^Energy is/]] as const) {
+    for (const [name, at] of [["formula-cell", /E = mc.*Third/], ["formula-paragraph", /^A normal.*Energy is/s]] as const) {
       const node = (await find(at, 10, name))!;
       record(`${name} node`, node);
       const x = name === "formula-cell" ? 300 : node.box[0] + 230;
+      // One node holds all paragraphs, and the formula is in the last.
+      const y = name === "formula-cell" ? center(node)[1] : node.box[3] - 30;
       for (const action of [/^Copy as Markdown$/i, /^Cite$/]) {
         const before = dump();
-        press(x, center(node)[1]);
+        press(x, y);
         await sleep(1500);
         shot(name);
         record(`${name} menu`, menuAfter(before, dump(name)));

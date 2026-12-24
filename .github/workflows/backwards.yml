@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 env:
   NODE_OPTIONS: --max-old-space-size=8192
-  ONLY: backwards
+  ONLY: ""
 jobs:
   drive:
     runs-on: ubuntu-latest
@@ -19,7 +19,7 @@ jobs:
     steps:
     - uses: actions/checkout@v6
       with:
-        ref: 8e5409ce3be5700eb5ada9695bb091be9c37e703
+        ref: 972926d882a5881bbca988d228929bb0b6d496e6
         sparse-checkout: |
           /*
           !/.repos/
@@ -33,7 +33,7 @@ jobs:
       with:
         name: nitro-pr
         path: ${{ runner.temp }}/apk
-        run-id: 51543624291
+        run-id: 51653177239
         github-token: ${{ github.token }}
     - run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
     - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
