@@ -193,6 +193,36 @@ try {
     await sleep(settle);
     return at;
   };
+  // A hardware keyboard can extend a selection backwards past where it began, so that its start lies after its end.
+  const backwards = async (name: string, x: number, y: number) => {
+    press(x, y);
+    await sleep(1500);
+    shot(`${name}-word`);
+    for (let i = 0; i < 2; i++) {
+      adb("shell", "input keycombination KEYCODE_CTRL_LEFT KEYCODE_SHIFT_LEFT KEYCODE_DPAD_LEFT");
+      await sleep(700);
+    }
+    await sleep(800);
+    shot(`${name}-backwards`);
+    const cite = await find("Cite", 3, `${name}-backwards`);
+    record(`${name} cite offered`, cite !== null);
+    if (cite) tap(...center(cite));
+    await sleep(2500);
+    shot(`${name}-cited`);
+    record(`${name} composer`, dump(`${name}-cited`).map((node) => node.text).filter((text) => /t3-citation/.test(text)));
+    adb("shell", "input keyevent KEYCODE_BACK");
+    await sleep(1500);
+    adb("shell", "input keyevent KEYCODE_BACK");
+    await sleep(1500);
+    if (!(await find(/normal paragraph follows/, 5))) throw new Error("Back left the thread");
+  };
+  if (process.env.ONLY === "backwards") {
+    const [x, y] = await target(/^Selects words inside one cell$/, /Selects words inside one cell/, 0.41, false);
+    await backwards("cell", x, y);
+    const below = (await find(/normal paragraph follows/, 5))!;
+    await backwards("paragraph", ...center(below));
+    throw new Error("ONLY");
+  }
   await scenario("cell", /^Selects words inside one cell$/, /Selects words inside one cell/, 0.3, "Copy");
   // This cell is cut off by the edge of the message: the press lands on its first word.
   await scenario("cut-off", /^See docs first$/, /See docs first/, 0.828, "Copy");
@@ -268,10 +298,12 @@ try {
   shot("scrolled-cell-copied");
   record("scrolled cell clipboard", dump("scrolled-cell-copied").filter((node) => node.pkg === "com.android.systemui").map((node) => node.text).filter(Boolean));
 } catch (error) {
+  if (!(error instanceof Error && error.message === "ONLY")) {
   log(`FAILED ${error instanceof Error ? error.stack : String(error)}`);
   shot("failed");
   dump("failed");
   process.exitCode = 1;
+  }
 } finally {
   adb("shell", "pkill -INT screenrecord");
   await sleep(2500);
