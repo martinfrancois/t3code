@@ -194,12 +194,22 @@ try {
     return at;
   };
   // A hardware keyboard can extend a selection backwards past where it began, so that its start lies after its end.
-  const backwards = async (name: string, x: number, y: number) => {
-    press(x, y);
+  const backwards = async (name: string, x: number, y: number, how: "keyboard" | "drag") => {
+    if (how === "keyboard") press(x, y);
+    else {
+      // Long press, then drag left over the word before without lifting.
+      adb("shell", `input motionevent DOWN ${x} ${y}; sleep 1; for i in 1 2 3 4 5 6 7 8; do input motionevent MOVE $((${x} - i * 22)) ${y}; done; input motionevent UP $((${x} - 176)) ${y}`);
+    }
     await sleep(1500);
     shot(`${name}-word`);
     // Shift+Home jumps over the start. Word by word, the selection would end when it gets there.
-    adb("shell", "input keycombination KEYCODE_SHIFT_LEFT KEYCODE_MOVE_HOME");
+    if (how === "keyboard") {
+      // The emulator's own keyboard, so that Shift counts as held.
+      for (const event of ["KEY_LEFTSHIFT:1", "KEY_HOME:1", "KEY_HOME:0", "KEY_LEFTSHIFT:0"]) {
+        log(adb("emu", "event", "send", `EV_KEY:${event}`).trim());
+        await sleep(150);
+      }
+    }
     await sleep(1500);
     shot(`${name}-backwards`);
     const cite = await find("Cite", 3, `${name}-backwards`);
@@ -214,9 +224,10 @@ try {
   };
   if (process.env.ONLY === "backwards") {
     const [x, y] = await target(/^Selects words inside one cell$/, /Selects words inside one cell/, 0.41, false);
-    await backwards("cell", x, y);
+    await backwards("cell-drag", x, y, "drag");
+    await backwards("cell-keyboard", x, y, "keyboard");
     const below = (await find(/normal paragraph follows/, 5))!;
-    await backwards("paragraph", ...center(below));
+    await backwards("paragraph-keyboard", below.box[0] + 330, below.box[1] + 28, "keyboard");
     throw new Error("ONLY");
   }
   await scenario("cell", /^Selects words inside one cell$/, /Selects words inside one cell/, 0.3, "Copy");
