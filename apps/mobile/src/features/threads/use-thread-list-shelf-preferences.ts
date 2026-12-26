@@ -16,8 +16,10 @@ export function useThreadListShelfPreferences() {
   const settledShelfExpanded =
     loaded && preferencesResult.value.threadListSettledShelfExpanded === true;
   const workingShelfEnabled = loaded && preferencesResult.value.workingShelfEnabled !== false;
+  // Reproduction only: the rows in this group are the ones that lose their view.
   const workingShelfExpanded =
-    loaded && preferencesResult.value.threadListWorkingShelfExpanded === true;
+    process.env.EXPO_PUBLIC_REPRO_DROP_OPACITY === "1" ||
+    (loaded && preferencesResult.value.threadListWorkingShelfExpanded === true);
   const boringSidebarEnabled = loaded && preferencesResult.value.boringSidebarEnabled === true;
   const collapsedFolders = loaded
     ? preferencesResult.value.threadListCollapsedProjectFolders

@@ -66,6 +66,8 @@ import {
 import {
   memo,
   useCallback,
+  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -329,6 +331,27 @@ export type ThreadRowStatusValue =
       /** When the timer after the label started, or null for no timer. */
       readonly timerStartedAt: string | null;
     };
+
+// Reproduction only, see scripts/repro-old-status-text.ts.
+const WITHOUT_FIX = process.env.EXPO_PUBLIC_REPRO_WITHOUT_FIX === "1";
+const DROP_OPACITY = process.env.EXPO_PUBLIC_REPRO_DROP_OPACITY === "1";
+
+/** True for one commit every 4 s, so the row goes dimmed, clear, dimmed within one native update. */
+function useDroppedOpacity(dimmed: boolean) {
+  const [count, setCount] = useState(0);
+  const dropped = count % 2 === 1;
+  useEffect(() => {
+    if (!DROP_OPACITY || !dimmed) return;
+    const timer = setInterval(() => setCount((current) => current + 1), 4000);
+    return () => clearInterval(timer);
+  }, [dimmed]);
+  useLayoutEffect(() => {
+    if (!dropped) return;
+    console.log("repro: row lost its opacity");
+    setCount(count + 1);
+  }, [count, dropped]);
+  return dropped;
+}
 
 /** A thread row's run status, shared by the thread list and the Thread rows preview. */
 export function ThreadRowStatus(props: {
@@ -1660,6 +1683,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   const pendingSync = !props.preview && livePendingSync;
   // Busy rows already fade, and rows that ask for something or wait to send stay clear.
   const syncDimmed = syncing && status === "ready" && !pendingSync;
+  const dropOpacity = useDroppedOpacity(fadeCard || syncDimmed);
   const isRegeneratingTitle = thread.titleRegeneration != null;
   const pendingLabel = gt({ context: "thread waiting to sync with its environment" })`Pending`;
   const timeLabel = pendingSync ? pendingLabel : props.timeLabel;
@@ -2560,8 +2584,16 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   // leave the row's old status text on screen under the new one.
   const dimmedCardContent = (
     <View
-      collapsable={false}
-      style={fadeCard ? FADED_CARD_STYLE : syncDimmed ? SYNC_DIMMED_STYLE : undefined}
+      collapsable={WITHOUT_FIX ? undefined : false}
+      style={
+        dropOpacity
+          ? undefined
+          : fadeCard
+            ? FADED_CARD_STYLE
+            : syncDimmed
+              ? SYNC_DIMMED_STYLE
+              : undefined
+      }
     >
       {cardContent}
     </View>
