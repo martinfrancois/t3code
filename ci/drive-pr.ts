@@ -309,6 +309,28 @@ try {
     adb("shell", "input keyevent KEYCODE_BACK");
     await sleep(1500);
   }
+  if (!nitro && variant === "fixed") {
+    // Presses in the blank space around the text: left of it, above it, and beside a short word.
+    for (const [name, text, at] of [
+      ["beside-left", /^Selects words inside one cell$/, (b: number[]) => [b[0]! - 12, (b[1]! + b[3]!) / 2]],
+      ["beside-above", /^Selects words inside one cell$/, (b: number[]) => [b[0]! + 330, b[1]! - 12]],
+      ["beside-below", /^Keeps the handles in place$/, (b: number[]) => [b[0]! + 60, b[3]! + 12]],
+    ] as const) {
+      const node = (await find(text, 5))!;
+      const [x, y] = at(node.box as number[]).map(Math.round) as [number, number];
+      press(x, y);
+      await sleep(1500);
+      shot(name);
+      const copy = await find("Copy", 3, name);
+      record(`${name} menu`, dump(name).map((n) => n.text).filter((t) => /^(Cite|Copy|Copy as Markdown|Share)$/.test(t)));
+      record(`${name} handles`, handleBoxes());
+      if (copy) tap(...center(copy));
+      await sleep(1200);
+      shot(`${name}-copied`);
+      record(`${name} clipboard`, dump(`${name}-copied`).filter((n) => n.pkg === "com.android.systemui").map((n) => n.text).filter(Boolean));
+      await sleep(6500);
+    }
+  }
   if (!nitro) await scenario("table", /^Mobile$/, /Selects words inside one cell/, 0.06, "Copy table");
   if (!nitro && variant === "fixed") await scenario("table-markdown", /^Mobile$/, /Selects words inside one cell/, 0.06, "Copy table as Markdown");
   if (variant === "fixed") {

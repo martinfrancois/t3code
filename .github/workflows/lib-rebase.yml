@@ -135,7 +135,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        code: [change, probe]
+        code: [change, probe, before]
     steps:
     - uses: actions/checkout@v6
       with:
@@ -166,6 +166,13 @@ jobs:
     - if: matrix.code == 'probe'
       working-directory: lib
       run: git fetch ../app/ci/library.bundle probe/streamed-selection:probe && git checkout -q probe && git log --oneline -3
+    - if: matrix.code == 'before'
+      name: Only the new test, without the change to presses beside the text
+      working-directory: lib
+      run: |
+        f=packages/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/segments/TableContainerView.kt
+        sed -i 's/setOnLongClickListener { onCellPaddingLongPress(this) }/setOnLongClickListener { view -> showContextMenu(view) }/' "$f"
+        git diff --stat --exit-code && exit 1 || true
     - working-directory: lib
       run: yarn test:android
     - uses: actions/upload-artifact@v6
