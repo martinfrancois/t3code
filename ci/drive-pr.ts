@@ -223,29 +223,35 @@ try {
     await sleep(1500);
   };
   if (process.env.ONLY === "math") {
-    open(`${scheme}://settings/appearance`);
-    await sleep(3000);
-    let row: Node | null = null;
-    for (let i = 0; i < 6 && !row; i++) {
-      row = await find(/^Render math$/, 1, "settings");
-      if (!row || row.box[3] > 2200) {
-        row = null;
-        adb("shell", "input swipe 540 1700 540 900 400");
-        await sleep(900);
-      }
-    }
-    if (!row) throw new Error("No Render math setting");
-    tap(960, center(row)[1]);
-    await sleep(1200);
-    shot("math-on");
     const reopen = async () => {
       open(`${scheme}://threads/${environment.environmentId}/remote-command-center`);
       if (!(await find(/normal paragraph follows/, 20))) throw new Error("The thread did not open again.");
       await sleep(2000);
     };
-    await reopen();
+    let on = false;
+    for (let attempt = 0; attempt < 3 && !on; attempt++) {
+      open(`${scheme}://settings/appearance`);
+      await sleep(3000);
+      let last = -1;
+      for (let i = 0; i < 10; i++) {
+        const row = await find(/^Render math$/, 1, "settings");
+        const y = row && row.box[3] < 2150 ? center(row)[1] : -1;
+        // Tap only once the row has stopped moving.
+        if (y > 0 && y === last) break;
+        last = y;
+        if (y < 0) adb("shell", "input swipe 540 1700 540 1000 600");
+        await sleep(1500);
+      }
+      if (last < 0) throw new Error("No Render math setting");
+      tap(960, last);
+      await sleep(1500);
+      shot("math-on");
+      await reopen();
+      on = !dump().some((node) => /Energy is \$/.test(node.text));
+    }
     shot("math-thread");
     dump("math-thread");
+    if (!on) throw new Error("Formulas are not drawn");
     const table = (await find(/^Formula$/, 5))!;
     const energy = (await find(/^Energy is/, 5, "energy"))!;
     record("nodes", { table, energy });
