@@ -222,6 +222,63 @@ try {
     if (!(await find(/normal paragraph follows/, 20))) throw new Error("The thread did not open again.");
     await sleep(1500);
   };
+  if (process.env.ONLY === "math") {
+    open(`${scheme}://settings/appearance`);
+    await sleep(3000);
+    let row: Node | null = null;
+    for (let i = 0; i < 6 && !row; i++) {
+      row = await find(/^Render math$/, 1, "settings");
+      if (!row || row.box[3] > 2200) {
+        row = null;
+        adb("shell", "input swipe 540 1700 540 900 400");
+        await sleep(900);
+      }
+    }
+    if (!row) throw new Error("No Render math setting");
+    tap(960, center(row)[1]);
+    await sleep(1200);
+    shot("math-on");
+    const reopen = async () => {
+      open(`${scheme}://threads/${environment.environmentId}/remote-command-center`);
+      if (!(await find(/normal paragraph follows/, 20))) throw new Error("The thread did not open again.");
+      await sleep(2000);
+    };
+    await reopen();
+    shot("math-thread");
+    dump("math-thread");
+    const table = (await find(/^Formula$/, 5))!;
+    const energy = (await find(/^Energy is/, 5, "energy"))!;
+    record("nodes", { table, energy });
+    for (const [name, x, y] of [["math-cell", 330, center(table)[1]], ["math-paragraph", energy.box[0] + 230, energy.box[3] - 30]] as const) {
+      for (const action of ["Copy", "Copy as Markdown", "Cite"]) {
+        const before = dump();
+        press(x, y);
+        await sleep(1500);
+        shot(name);
+        record(`${name} menu`, menuAfter(before, dump(name)));
+        let item = await find(action, 1);
+        if (!item) {
+          const more = await find(/^More options$/, 1);
+          if (more) tap(...center(more));
+          await sleep(900);
+          item = await find(action, 1);
+        }
+        if (!item) {
+          record(`${name} ${action} missing`, true);
+          await reopen();
+          continue;
+        }
+        tap(...center(item));
+        await sleep(1200);
+        shot(`${name}-${action.replaceAll(" ", "-")}`);
+        const after = dump(`${name}-${action.replaceAll(" ", "-")}`);
+        record(`${name} ${action}`, [...after.filter((node) => node.pkg === "com.android.systemui").map((node) => node.text), ...after.map((node) => node.text).filter((text) => /t3-citation/.test(text))].filter(Boolean));
+        await sleep(5500);
+        await reopen();
+      }
+    }
+    throw new Error("ONLY");
+  }
   if (process.env.ONLY === "backwards") {
     const [x, y] = await target(/^Selects words inside one cell$/, /Selects words inside one cell/, 0.41, false);
     await backwards("cell-drag", x, y, "drag");
