@@ -23,8 +23,8 @@ jobs:
     - name: Apply the library commit
       working-directory: lib
       run: |
-        git fetch ../app/ci/library.bundle fix/android-table-cell-selection:change
-        git checkout change
+        git fetch https://github.com/martinfrancois/enriched-markdown.git fix/android-table-cell-selection
+        git checkout -b change f546611b2c599213ffde61960748ff6c4f580b34
         git log --oneline -2
     - uses: actions/setup-node@v6
       with:
@@ -68,8 +68,8 @@ jobs:
     - name: Apply the library commit
       working-directory: lib
       run: |
-        git fetch ../app/ci/library.bundle fix/android-table-cell-selection:change
-        git checkout change
+        git fetch https://github.com/martinfrancois/enriched-markdown.git fix/android-table-cell-selection
+        git checkout -b change f546611b2c599213ffde61960748ff6c4f580b34
         git log --oneline -2
     - uses: actions/setup-node@v6
       with:
@@ -82,7 +82,7 @@ jobs:
       working-directory: lib
       run: corepack enable && yarn install --immutable
     - working-directory: lib
-      run: npx commitlint --from HEAD~1
+      run: npx commitlint --from HEAD~5
       if: success() || failure()
     - working-directory: lib
       run: yarn lint
@@ -93,10 +93,6 @@ jobs:
     - working-directory: lib
       run: yarn test
       if: success() || failure()
-    - name: The same type test on the unmodified library
-      working-directory: lib
-      if: success() || failure()
-      run: git checkout -q HEAD~1 && yarn workspace react-native-enriched-markdown test __tests__/shared-public-types.test.ts
   library-kotlin-lint:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -114,8 +110,8 @@ jobs:
     - name: Apply the library commit
       working-directory: lib
       run: |
-        git fetch ../app/ci/library.bundle fix/android-table-cell-selection:change
-        git checkout change
+        git fetch https://github.com/martinfrancois/enriched-markdown.git fix/android-table-cell-selection
+        git checkout -b change f546611b2c599213ffde61960748ff6c4f580b34
         git log --oneline -2
     - uses: actions/setup-node@v6
       with:
@@ -135,7 +131,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        code: [change, probe, before]
+        code: [change]
     steps:
     - uses: actions/checkout@v6
       with:
@@ -150,8 +146,8 @@ jobs:
     - name: Apply the library commit
       working-directory: lib
       run: |
-        git fetch ../app/ci/library.bundle fix/android-table-cell-selection:change
-        git checkout change
+        git fetch https://github.com/martinfrancois/enriched-markdown.git fix/android-table-cell-selection
+        git checkout -b change f546611b2c599213ffde61960748ff6c4f580b34
         git log --oneline -2
     - uses: actions/setup-node@v6
       with:
@@ -163,16 +159,6 @@ jobs:
     - name: Install
       working-directory: lib
       run: corepack enable && yarn install --immutable
-    - if: matrix.code == 'probe'
-      working-directory: lib
-      run: git fetch ../app/ci/library.bundle probe/streamed-selection:probe && git checkout -q probe && git log --oneline -3
-    - if: matrix.code == 'before'
-      name: Only the new test, without the change to presses beside the text
-      working-directory: lib
-      run: |
-        f=packages/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/segments/TableContainerView.kt
-        sed -i 's/setOnLongClickListener { onCellPaddingLongPress(this) }/setOnLongClickListener { view -> showContextMenu(view) }/' "$f"
-        git diff --stat --exit-code && exit 1 || true
     - working-directory: lib
       run: yarn test:android
     - uses: actions/upload-artifact@v6

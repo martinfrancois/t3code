@@ -27,8 +27,8 @@ jobs:
     - name: Check out the library
       working-directory: lib
       run: |
-        git fetch ../app/ci/library.bundle fix/android-table-cell-selection:change
-        git checkout ${{ matrix.variant == 'fixed' && 'change' || 'change~1' }}
+        git fetch https://github.com/martinfrancois/enriched-markdown.git fix/android-table-cell-selection
+        git checkout ${{ matrix.variant == 'fixed' && 'f546611b2c599213ffde61960748ff6c4f580b34' || 'f546611b2c599213ffde61960748ff6c4f580b34~5' }}
         git log --oneline -2
     - uses: actions/setup-node@v6
       with:
