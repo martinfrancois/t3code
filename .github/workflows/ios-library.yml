@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [fixed, base]
+        variant: [fixed]
     steps:
     - uses: actions/checkout@v6
       with:
@@ -28,7 +28,8 @@ jobs:
       working-directory: lib
       run: |
         git fetch https://github.com/martinfrancois/enriched-markdown.git fix/android-table-cell-selection
-        git checkout ${{ matrix.variant == 'fixed' && 'f546611b2c599213ffde61960748ff6c4f580b34' || 'f546611b2c599213ffde61960748ff6c4f580b34~5' }}
+        git fetch ../app/ci/library.bundle fix/android-table-cell-selection:change
+        git checkout 04a53e8f4e265a15109955ed0a7c8a90865d0ee3
         git log --oneline -2
     - uses: actions/setup-node@v6
       with:
