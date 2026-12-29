@@ -2,7 +2,7 @@ name: Table selection
 on:
   push:
     branches: [ci/table-selection]
-    paths: [ci/app.patch, ci/library.bundle, ci/apply.sh, .github/workflows/table-selection.yml]
+    paths: [ci/app.patch, ci/apply.sh]
 permissions:
   contents: read
 concurrency:
