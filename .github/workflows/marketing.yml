@@ -1,0 +1,28 @@
+name: Marketing site build
+on:
+  push:
+    branches: [ci/table-selection]
+    paths: [.github/workflows/marketing.yml]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{ name: pr, ref: 39dc8f133738af55afcbc43c0caa360bb5710321 }, { name: main, ref: 4825cf1098d0f4ad6636a46593e0bd02b42f938e }]
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        repository: ${{ matrix.name == 'main' && 'pingdotgg/t3code' || github.repository }}
+        ref: ${{ matrix.ref }}
+        sparse-checkout: |
+          /*
+          !/.repos/
+        sparse-checkout-cone-mode: false
+    - uses: ./.github/actions/setup-ci-deps
+      with:
+        install-args: --filter=@t3tools/marketing...
+    - run: vp run --filter @t3tools/marketing build
