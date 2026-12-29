@@ -6,13 +6,136 @@ on:
 permissions:
   contents: read
 jobs:
+  library:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        path: app
+        sparse-checkout: ci
+    - uses: actions/checkout@v6
+      with:
+        repository: pingdotgg/enriched-markdown
+        ref: t3/mobile-tarball-compact
+        fetch-depth: 0
+        path: lib
+    - name: Apply the library commit
+      working-directory: lib
+      run: |
+        git fetch ../app/ci/library.bundle fix/android-table-cell-selection:change
+        git checkout change
+        git log --oneline -2
+    - uses: actions/setup-node@v6
+      with:
+        node-version-file: lib/.nvmrc
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: 17
+    - name: Install
+      working-directory: lib
+      run: corepack enable && yarn install --immutable
+    - name: Build and pack
+      working-directory: lib
+      run: |
+        yarn workspace react-native-enriched-markdown prepare
+        git status --short
+        mkdir -p "$RUNNER_TEMP/pack"
+        node scripts/pack-t3.mjs "$RUNNER_TEMP/pack"
+        cd "$RUNNER_TEMP/pack"
+        short="$(git -C "$GITHUB_WORKSPACE/lib" rev-parse --short=8 HEAD)"
+        for f in *.tgz; do case "$f" in *"$short"*) ;; *) mv "$f" "${f%.tgz}-$short.tgz" ;; esac; done
+        ls -la
+    - uses: actions/upload-artifact@v6
+      with:
+        name: library
+        path: ${{ runner.temp }}/pack/*.tgz
+  library-js:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        path: app
+        sparse-checkout: ci
+    - uses: actions/checkout@v6
+      with:
+        repository: pingdotgg/enriched-markdown
+        ref: t3/mobile-tarball-compact
+        fetch-depth: 0
+        path: lib
+    - name: Apply the library commit
+      working-directory: lib
+      run: |
+        git fetch ../app/ci/library.bundle fix/android-table-cell-selection:change
+        git checkout change
+        git log --oneline -2
+    - uses: actions/setup-node@v6
+      with:
+        node-version-file: lib/.nvmrc
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: 17
+    - name: Install
+      working-directory: lib
+      run: corepack enable && yarn install --immutable
+    - working-directory: lib
+      run: npx commitlint --from HEAD~1
+      if: success() || failure()
+    - working-directory: lib
+      run: yarn lint
+      if: success() || failure()
+    - working-directory: lib
+      run: yarn typecheck
+      if: success() || failure()
+    - working-directory: lib
+      run: yarn test
+      if: success() || failure()
+    - name: The same type test on the unmodified library
+      working-directory: lib
+      if: success() || failure()
+      run: git checkout -q HEAD~1 && yarn workspace react-native-enriched-markdown test __tests__/shared-public-types.test.ts
+  library-kotlin-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        path: app
+        sparse-checkout: ci
+    - uses: actions/checkout@v6
+      with:
+        repository: pingdotgg/enriched-markdown
+        ref: t3/mobile-tarball-compact
+        fetch-depth: 0
+        path: lib
+    - name: Apply the library commit
+      working-directory: lib
+      run: |
+        git fetch ../app/ci/library.bundle fix/android-table-cell-selection:change
+        git checkout change
+        git log --oneline -2
+    - uses: actions/setup-node@v6
+      with:
+        node-version-file: lib/.nvmrc
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: 17
+    - name: Install
+      working-directory: lib
+      run: corepack enable && yarn install --immutable
+    - working-directory: lib
+      run: yarn lint-kotlin
   library-android:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        code: [probe]
+        code: [change, probe]
     steps:
     - uses: actions/checkout@v6
       with:
