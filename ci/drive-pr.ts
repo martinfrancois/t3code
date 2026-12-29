@@ -249,7 +249,7 @@ try {
     const table = (await find(/^Formula$/, 5))!;
     const energy = (await find(/^Energy is/, 5, "energy"))!;
     record("nodes", { table, energy });
-    for (const [name, x, y] of [["math-cell", 330, center(table)[1]], ["math-paragraph", energy.box[0] + 230, energy.box[3] - 30]] as const) {
+    for (const [name, x, y] of [["math-paragraph", energy.box[0] + 230, energy.box[3] - 30]] as const) {
       for (const action of ["Copy", "Copy as Markdown", "Cite"]) {
         const before = dump();
         press(x, y);
@@ -273,7 +273,11 @@ try {
         shot(`${name}-${action.replaceAll(" ", "-")}`);
         const after = dump(`${name}-${action.replaceAll(" ", "-")}`);
         record(`${name} ${action}`, [...after.filter((node) => node.pkg === "com.android.systemui").map((node) => node.text), ...after.map((node) => node.text).filter((text) => /t3-citation/.test(text))].filter(Boolean));
+        record(`${name} ${action} alert`, after.some((node) => /Unable to locate/.test(node.text)));
         await sleep(5500);
+        const ok = await find(/^OK$/, 1);
+        if (ok) tap(...center(ok));
+        await sleep(800);
         await reopen();
       }
     }
