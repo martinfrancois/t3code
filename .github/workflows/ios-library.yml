@@ -1,4 +1,4 @@
-name: iOS library tests
+name: iOS library tests on the updated branch
 on:
   push:
     branches: [ci/table-selection]
