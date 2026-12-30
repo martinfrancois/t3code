@@ -28,8 +28,7 @@ jobs:
       working-directory: lib
       run: |
         git fetch https://github.com/martinfrancois/enriched-markdown.git fix/android-table-cell-selection
-        git fetch ../app/ci/library.bundle fix/android-table-cell-selection:change
-        git checkout 937fa7ece113afd84ef671313570e91f9d4c993b
+        git checkout 238b0b697e56b4d29b5cca7c9384829e0e0f1697
         git log --oneline -2
     - uses: actions/setup-node@v6
       with:
