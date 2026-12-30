@@ -23,7 +23,7 @@ jobs:
     steps:
     - uses: actions/checkout@v6
       with:
-        ref: 7319264e167c7e65822ad5cdc2536c3ec39c20bd
+        ref: 09684dd1d69bb6a127594c51221ea45168250efc
         sparse-checkout: |
           /*
           !/.repos/
