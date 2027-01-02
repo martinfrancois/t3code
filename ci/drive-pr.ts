@@ -401,6 +401,33 @@ try {
       }
     }
   }
+  if (nitro) {
+    // A tap on a cell's image opens it, a long press on it selects nothing, and one on the words beside it does.
+    const row = (await find(/Fourth/, 10, "image-row"))!;
+    record("image row", row);
+    for (const name of ["image-tap", "image-hold"]) {
+      const before = dump();
+      (name === "image-tap" ? tap : press)(290, center(row)[1]);
+      await sleep(3500);
+      shot(name);
+      record(`${name} result`, menuAfter(before, dump(name)));
+      record(`${name} opened`, !dump().some((node) => /normal paragraph follows/.test(node.text)));
+      adb("shell", "input keyevent KEYCODE_BACK");
+      await sleep(1500);
+      if (!(await find(/normal paragraph follows/, 5))) throw new Error(`Back after ${name} left the thread`);
+    }
+    const before = dump();
+    press(370, center(row)[1]);
+    await sleep(1500);
+    shot("image-words");
+    record("image-words menu", menuAfter(before, dump("image-words")));
+    const copy = await find("Copy", 3);
+    if (copy) tap(...center(copy));
+    await sleep(1200);
+    shot("image-words-copied");
+    record("image-words clipboard", dump("image-words-copied").filter((node) => node.pkg === "com.android.systemui").map((node) => node.text).filter(Boolean));
+    await sleep(6000);
+  }
   const at = await scenario("scroll", /^Mobile$/, /Selects words inside one cell/, 0.06, null);
   adb("shell", `input swipe 900 ${at[1] + 90} 250 ${at[1] + 90} 500`);
   await sleep(1500);
